@@ -157,7 +157,7 @@
     border-bottom: 1px solid #e8dfd0;
     padding: 14px 16px;
     position: sticky;
-    top: 49px;
+    top: 56px;
     z-index: 99;
   }
   .toolbar-inner {
@@ -2706,11 +2706,35 @@
     });
   }
 
+  // ===== STICKY OFFSET (nav yüksekliğine göre toolbar'ı yapıştır) =====
+  function adjustStickyOffset() {
+    const nav = document.querySelector('.nav');
+    const toolbar = document.querySelector('.toolbar');
+    if (nav && toolbar) {
+      const navH = nav.offsetHeight;
+      toolbar.style.top = navH + 'px';
+      // Kategori scroll-margin-top'u da: nav + toolbar yüksekliği + buffer
+      const toolbarH = toolbar.offsetHeight;
+      document.querySelectorAll('.category').forEach(c => {
+        c.style.scrollMarginTop = (navH + toolbarH + 16) + 'px';
+      });
+    }
+  }
+  window.addEventListener('resize', adjustStickyOffset);
+  // Filter panel açılıp kapanınca toolbar yüksekliği değişir, onu da yakala
+  const _filterPanel = document.getElementById('filterPanel');
+  if (_filterPanel) {
+    _filterPanel.addEventListener('transitionend', adjustStickyOffset);
+  }
+
   // ===== INIT =====
   renderRegionChips();
   renderList();
   updateFavCount();
   bindEvents();
+  adjustStickyOffset();
+  // Layout/fontlar hazır olduktan sonra bir kez daha yapıştır
+  window.addEventListener('load', adjustStickyOffset);
 </script>
 
 </body>
