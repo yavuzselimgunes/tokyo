@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokyo Tabelog Gurmé Rehberi v5 · 東京グルメガイド</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Inter:wght@300;400;500;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #1a1a1a;
+    background: #f7f2ea;
+    line-height: 1.6;
+    font-size: 16px;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d1b1b 100%);
+    color: #f7f2ea;
+    padding: 80px 24px 100px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '寿';
+    position: absolute;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 480px;
+    color: rgba(196, 30, 58, 0.08);
+    top: -120px;
+    right: -80px;
+    line-height: 1;
+  }
+  .hero h1 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(48px, 8vw, 88px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .hero .jp-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(20px, 3vw, 32px);
+    color: #C19A6B;
+    margin-bottom: 32px;
+    letter-spacing: 8px;
+  }
+  .hero .tagline {
+    font-size: 17px;
+    color: rgba(247, 242, 234, 0.7);
+    max-width: 580px;
+    margin: 0 auto 40px;
+    line-height: 1.7;
+  }
+  .hero .badge {
+    display: inline-block;
+    padding: 8px 20px;
+    border: 1px solid rgba(196, 154, 107, 0.4);
+    color: #C19A6B;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border-radius: 100px;
+  }
+
+  /* ===== SEASON BANNER ===== */
+  .season-banner {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-bottom: 1px solid #f59e0b;
+    padding: 14px 24px;
+    text-align: center;
+    font-size: 14px;
+    color: #78350f;
+    position: relative;
+  }
+  .season-banner strong { color: #92400e; }
+  .season-banner .season-pill {
+    display: inline-block;
+    background: rgba(146, 64, 14, 0.12);
+    padding: 2px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    margin: 0 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .season-toggle {
+    background: none;
+    border: 1px solid rgba(146, 64, 14, 0.3);
+    color: #78350f;
+    cursor: pointer;
+    padding: 2px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    margin-left: 8px;
+    font-family: inherit;
+  }
+  .season-toggle:hover { background: rgba(146, 64, 14, 0.08); }
+  .season-detail {
+    display: none;
+    background: #fffbeb;
+    border-bottom: 1px solid #fde68a;
+    padding: 18px 24px;
+    font-size: 13px;
+    color: #5a4a2e;
+    line-height: 1.7;
+  }
+  .season-detail.show { display: block; }
+  .season-detail .container { max-width: 1100px; margin: 0 auto; }
+  .season-detail h4 { color: #78350f; margin-bottom: 8px; font-size: 14px; }
+
+  /* ===== NAV ===== */
+  .nav {
+    background: white;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid #e8dfd0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-inner {
+    display: flex;
+    gap: 4px;
+    padding: 12px 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    white-space: nowrap;
+    align-items: center;
+  }
+  .nav a {
+    color: #1a1a1a;
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .nav a:hover { background: #f7f2ea; }
+
+  /* ===== TOOLBAR (search + filter + view toggle) ===== */
+  .toolbar {
+    background: white;
+    border-bottom: 1px solid #e8dfd0;
+    padding: 14px 16px;
+    position: sticky;
+    top: 49px;
+    z-index: 99;
+  }
+  .toolbar-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toolbar-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  /* ===== HAMBURGER ===== */
+  .hamburger {
+    width: 42px;
+    height: 42px;
+    border-radius: 100px;
+    background: #faf6ee;
+    border: 1px solid #e8dfd0;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    padding: 0;
+  }
+  .hamburger:hover { border-color: #C19A6B; background: white; }
+  .hamburger span {
+    position: absolute;
+    left: 50%;
+    width: 18px;
+    height: 2px;
+    background: #1a1a1a;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    transition: transform 0.3s ease, top 0.3s ease, background 0.2s;
+  }
+  .hamburger span:nth-child(1) { top: 16px; }
+  .hamburger span:nth-child(2) { top: 24px; }
+  .hamburger.active {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+  }
+  .hamburger.active span { background: #C19A6B; }
+  .hamburger.active span:nth-child(1) {
+    top: 20px;
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .hamburger.active span:nth-child(2) {
+    top: 20px;
+    transform: translateX(-50%) rotate(-45deg);
+  }
+  .hamburger-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #C41E3A;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    font-style: normal;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .hamburger.active .hamburger-badge { display: none; }
+
+  /* ===== FILTER PANEL ===== */
+  .filter-panel {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease;
+  }
+  .filter-panel.open {
+    max-height: 800px;
+  }
+  .filter-panel-inner {
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px dashed #e8dfd0;
+    margin-top: 10px;
+  }
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    padding: 10px 40px 10px 14px;
+    border: 1px solid #e8dfd0;
+    border-radius: 100px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #faf6ee;
+    color: #1a1a1a;
+    transition: all 0.2s;
+  }
+  .search-input:focus {
+    outline: none;
+    border-color: #C19A6B;
+    background: white;
+  }
+  .search-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    pointer-events: none;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  .search-input:focus ~ .search-icon { opacity: 1; }
+  .view-toggle {
+    display: inline-flex;
+    background: #f7f2ea;
+    border-radius: 100px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .view-toggle button {
+    background: none;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #5a5a5a;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .view-toggle button.active {
+    background: #1a1a1a;
+    color: #C19A6B;
+  }
+  .fav-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fef3c7;
+    color: #92400e;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .fav-counter:hover { border-color: #f59e0b; }
+  .fav-counter.active {
+    background: #C41E3A;
+    color: white;
+    border-color: #C41E3A;
+  }
+  .filter-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    background: white;
+    border: 1px solid #e8dfd0;
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: #5a5a5a;
+    font-family: inherit;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-chip:hover { border-color: #C19A6B; color: #1a1a1a; }
+  .filter-chip.active {
+    background: #1a1a1a;
+    color: #C19A6B;
+    border-color: #1a1a1a;
+  }
+  .filter-group-label {
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-right: 4px;
+    font-weight: 600;
+    align-self: center;
+  }
+  .clear-filters {
+    background: none;
+    border: none;
+    color: #C41E3A;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    font-family: inherit;
+  }
+  .clear-filters:hover { text-decoration: underline; }
+  .results-count {
+    font-size: 12px;
+    color: #888;
+    padding: 4px 0;
+  }
+  .results-count strong { color: #C41E3A; }
+
+  /* ===== CONTAINER ===== */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ===== MAP ===== */
+  #map-container {
+    display: none;
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 0 24px;
+  }
+  #map {
+    width: 100%;
+    height: 600px;
+    border-radius: 16px;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.08);
+    border: 1px solid #f0e8d8;
+  }
+  .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .leaflet-popup-content {
+    margin: 12px 14px;
+    font-family: 'Inter', sans-serif;
+  }
+  .map-popup-name {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .map-popup-jp {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 8px;
+  }
+  .map-popup-desc {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #3a3a3a;
+    margin-bottom: 8px;
+  }
+  .map-popup-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .map-popup-actions a {
+    background: #1a1a1a;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .map-popup-actions a.secondary {
+    background: white;
+    color: #1a1a1a;
+    border: 1px solid #e8dfd0;
+  }
+  .map-marker {
+    background: #C41E3A;
+    width: 26px; height: 26px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 12px;
+  }
+  .map-marker span { transform: rotate(45deg); }
+  .map-marker.tier-high { background: #1a1a1a; color: #C19A6B; }
+  .map-marker.tier-mid { background: #2E8B57; }
+  .map-marker.tier-budget { background: #C19A6B; color: #1a1a1a; }
+  .map-marker.fav { box-shadow: 0 0 0 3px #fef3c7, 0 2px 6px rgba(0,0,0,0.3); }
+
+  /* ===== CATEGORY ===== */
+  .category {
+    padding: 64px 0 24px;
+    scroll-margin-top: 140px;
+  }
+  .cat-header {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .cat-number {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 56px;
+    font-weight: 800;
+    color: #C41E3A;
+    line-height: 1;
+  }
+  .cat-name {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 36px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+  .cat-jp {
+    font-size: 18px;
+    color: #888;
+    font-weight: 300;
+  }
+  .cat-desc {
+    color: #5a5a5a;
+    font-size: 15px;
+    margin-bottom: 32px;
+    max-width: 700px;
+  }
+  .category.empty-cat { display: none; }
+
+  /* ===== TIER LABEL ===== */
+  .tier {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin: 32px 0 16px;
+    font-weight: 600;
+  }
+  .tier-high { background: #1a1a1a; color: #C19A6B; }
+  .tier-mid { background: #2E8B57; color: white; }
+  .tier-budget { background: #C19A6B; color: #1a1a1a; }
+
+  /* ===== PLACE CARD ===== */
+  .place {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid #f0e8d8;
+    position: relative;
+  }
+  .place:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+  }
+  .place.is-fav { border-color: #fde68a; }
+  .place.is-fav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    border: 2px solid #fbbf24;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  .place-imgs {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 2px;
+    height: 220px;
+    background: #1a1a1a;
+  }
+  .place-imgs img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .img-caption-wrap {
+    position: relative;
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .img-caption-wrap:hover { opacity: 0.92; }
+  .img-caption-wrap img {
+    transition: transform 0.4s ease;
+  }
+  .img-caption-wrap:hover img { transform: scale(1.04); }
+  .img-caption {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: rgba(0,0,0,0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: white;
+    font-weight: 600;
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .fav-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 5;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    border: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    color: #888;
+  }
+  .fav-btn:hover { transform: scale(1.1); }
+  .fav-btn.active {
+    background: #C41E3A;
+    color: white;
+  }
+
+  .place-body { padding: 24px; }
+  .place-name {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+  .place-name-jp {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  .place-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .meta-badge {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .meta-area { background: #f7f2ea; color: #5a5a5a; }
+  .meta-award { background: #fef3c7; color: #92400e; }
+  .meta-michelin { background: #fee2e2; color: #991b1b; }
+  .meta-price { background: #e8f5e8; color: #2E8B57; }
+  .meta-tabelog { background: #1a1a1a; color: #C19A6B; }
+  .meta-station { background: #e0f2fe; color: #075985; }
+
+  .place-desc {
+    color: #3a3a3a;
+    font-size: 14px;
+    margin-bottom: 16px;
+    line-height: 1.65;
+  }
+  .signature {
+    background: #faf6ee;
+    padding: 12px 16px;
+    border-left: 3px solid #C41E3A;
+    margin: 14px 0;
+    font-size: 13px;
+    color: #5a5a5a;
+    border-radius: 0 8px 8px 0;
+  }
+  .signature strong { color: #1a1a1a; font-weight: 600; }
+
+  .top-dishes {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 1px solid #fde68a;
+    border-left: 3px solid #fbbf24;
+    padding: 12px 16px;
+    margin: 14px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+  }
+  .top-dishes-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #92400e;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .top-dish-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .top-dish-list li {
+    padding: 6px 0 6px 26px;
+    color: #3a3a3a;
+    line-height: 1.55;
+    position: relative;
+    border-bottom: 1px dashed rgba(146, 64, 14, 0.18);
+  }
+  .top-dish-list li:last-child { border-bottom: none; }
+  .top-dish-list li::before {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    font-weight: 700;
+    color: #b45309;
+    font-size: 15px;
+  }
+  .top-dish-list li:nth-child(1)::before { content: '①'; }
+  .top-dish-list li:nth-child(2)::before { content: '②'; }
+  .top-dish-list li:nth-child(3)::before { content: '③'; }
+
+  .jp-order {
+    background: #fef9e7;
+    padding: 10px 14px;
+    border-left: 3px solid #C19A6B;
+    margin: 10px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 12px;
+    color: #5a5a5a;
+    line-height: 1.6;
+  }
+  .jp-order .jp-label {
+    display: inline-block;
+    background: #C19A6B;
+    color: white;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-right: 6px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    vertical-align: middle;
+  }
+  .jp-order .jp-text {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 14px;
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  .jp-order .jp-romaji {
+    color: #888;
+    font-style: italic;
+  }
+  .jp-order .jp-meaning {
+    display: block;
+    margin-top: 4px;
+    color: #3a3a3a;
+  }
+
+  .booking-note {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #fff8e6;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #92400e;
+    border: 1px solid #fde68a;
+  }
+  .booking-note strong { color: #78350f; }
+  .booking-note a { color: inherit; text-decoration: underline; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #f0e8d8;
+  }
+  .action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .action-primary { background: #1a1a1a; color: white; }
+  .action-primary:hover { background: #2d1b1b; }
+  .action-secondary {
+    background: white;
+    color: #1a1a1a;
+    border-color: #e8dfd0;
+  }
+  .action-secondary:hover { border-color: #C19A6B; }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: #888;
+  }
+  .empty-state h3 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 24px;
+    color: #1a1a1a;
+    margin-bottom: 8px;
+  }
+
+  /* ===== TIPS ===== */
+  .tips {
+    background: #1a1a1a;
+    color: #f7f2ea;
+    padding: 80px 0;
+    margin-top: 80px;
+  }
+  .tips h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 42px;
+    margin-bottom: 12px;
+    color: #C19A6B;
+  }
+  .tips .container > p {
+    color: rgba(247, 242, 234, 0.6);
+    margin-bottom: 40px;
+  }
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .tip-card {
+    background: rgba(255,255,255,0.04);
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid rgba(196, 154, 107, 0.15);
+  }
+  .tip-card.span-2 { grid-column: span 2; }
+  .tip-card h3 {
+    color: #C19A6B;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+  .tip-card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .tip-card li {
+    padding: 6px 0;
+    color: rgba(247, 242, 234, 0.85);
+    font-size: 14px;
+    border-bottom: 1px solid rgba(247, 242, 234, 0.05);
+  }
+  .tip-card li:last-child { border-bottom: none; }
+  .tip-card a { color: #C19A6B; text-decoration: none; }
+  .tip-card a:hover { text-decoration: underline; }
+
+  .phrase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .phrase {
+    background: rgba(196, 154, 107, 0.08);
+    padding: 12px;
+    border-radius: 8px;
+    border-left: 2px solid #C19A6B;
+  }
+  .phrase .jp {
+    font-family: 'Shippori Mincho', serif;
+    color: #C19A6B;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .phrase .ro {
+    color: rgba(247, 242, 234, 0.55);
+    font-size: 12px;
+    font-style: italic;
+    margin: 2px 0;
+  }
+  .phrase .tr {
+    color: rgba(247, 242, 234, 0.9);
+    font-size: 13px;
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: #0d0d0d;
+    color: rgba(247, 242, 234, 0.4);
+    text-align: center;
+    padding: 32px 24px;
+    font-size: 12px;
+  }
+
+  /* ===== MOBILE ===== */
+  @media (max-width: 600px) {
+    .hero { padding: 60px 20px 80px; }
+    .hero::before { font-size: 280px; top: -50px; right: -40px; }
+    .cat-number { font-size: 40px; }
+    .cat-name { font-size: 28px; }
+    .place-imgs { height: 180px; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .place-body { padding: 20px; }
+    .place-name { font-size: 19px; }
+    .toolbar { padding: 10px 12px; }
+    .tip-card.span-2 { grid-column: span 1; }
+    #map { height: 450px; }
+    .category { scroll-margin-top: 220px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<header class="hero">
+  <div class="badge">Tabelog Hyakumeiten · Award 2026</div>
+  <h1 style="margin-top:24px">TOKYO</h1>
+  <div class="jp-title">食通の手引き</div>
+  <p class="tagline">
+    Japonya'nın en güvenilir gurmé kaynağı Tabelog'un Top 100 ve Award listelerine göre düzenlenmiş 11 kategori, 55 mekan rehberi. Her mekanın en çok beğenilen 3 yemeği, filtreler, harita, favoriler ve Japonca sipariş kalıpları ile.
+  </p>
+</header>
+
+<!-- ===== SEASON BANNER ===== -->
+<div class="season-banner">
+  <strong>🌿 Mayıs–Haziran 2026 Sezonu:</strong>
+  <span class="season-pill">初鰹 hatsugatsuo</span>
+  <span class="season-pill">鮎 ayu başlangıcı</span>
+  <span class="season-pill">蛍烏賊 hotaru ika sonu</span>
+  <span class="season-pill">うなぎ unagi yaklaşıyor</span>
+  <button class="season-toggle" onclick="document.getElementById('seasonDetail').classList.toggle('show')">detay ↓</button>
+</div>
+<div class="season-detail" id="seasonDetail">
+  <div class="container">
+    <h4>Mayıs–Haziran Tokyo gurmé takvimi</h4>
+    <p style="margin-bottom:10px"><strong>İlk turfanda bonito (初鰹 hatsugatsuo):</strong> Mayısta zirve. Izakaya'da "katsuo no tataki" iste — sumak yerine zencefil-sarımsak. Andy's, Yamariki gibi mekanlarda menüye girer.</p>
+    <p style="margin-bottom:10px"><strong>Tatlı su salmon-trout (鮎 ayu):</strong> Haziran açılışıyla "shio-yaki" (tuzlu mangal) servisi başlar. Tempura Asanuma/Kondo'da mevsim parçası olarak gelebilir.</p>
+    <p style="margin-bottom:10px"><strong>Ateş böceği kalamarı (蛍烏賊 hotaru ika):</strong> Toyama'dan gelir; mayıs ortasına dek bulunur. Sushi mekanlarında "su-miso" (sirke-miso) ile servis edilir.</p>
+    <p style="margin-bottom:10px"><strong>Unagi (うなぎ) sezonu:</strong> Doyō-no-ushi günü (Temmuz sonu) zirve ama Haziran'dan itibaren yağ depolayan unagi en lezzetli evrede. Yakitori mekanlarında "unagi-yaki" özel menü.</p>
+    <p><strong>Wagashi:</strong> Toraya'da bu sezon "minazuki" (üçgen sütlü pirinç tatlısı — Haziran yarısında) ve "ajisai" (hortensia-temalı nerikiri) çıkıyor.</p>
+  </div>
+</div>
+
+<!-- ===== NAV ===== -->
+<nav class="nav">
+  <div class="nav-inner" id="navInner">
+    <a data-jump="tantanmen">担々麺 Tantanmen</a>
+    <a data-jump="ramen">ラーメン Ramen</a>
+    <a data-jump="sushi">寿司 Sushi</a>
+    <a data-jump="curry">カレー Curry</a>
+    <a data-jump="tempura">天ぷら Tempura</a>
+    <a data-jump="yakitori">焼鳥 Yakitori</a>
+    <a data-jump="izakaya">居酒屋 İzakaya</a>
+    <a data-jump="sweets">スイーツ Tatlı</a>
+    <a data-jump="bakery">パン Bakery</a>
+    <a data-jump="soba">蕎麦 Soba</a>
+    <a data-jump="tonkatsu">とんかつ Tonkatsu</a>
+    <a data-jump="tips">Pratik Tavsiyeler</a>
+  </div>
+</nav>
+
+<!-- ===== TOOLBAR ===== -->
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <div class="toolbar-row">
+      <button class="hamburger" id="filterToggle" aria-label="Filtreleri aç/kapa" aria-expanded="false" title="Filtreler">
+        <span></span><span></span>
+        <em class="hamburger-badge" id="hamburgerBadge" hidden>0</em>
+      </button>
+      <div class="search-wrap">
+        <input type="search" class="search-input" id="searchInput" placeholder="Mekan, yemek, bölge ara… (örn: tantanmen, ginza, kondo)">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+      </div>
+      <div class="view-toggle">
+        <button data-view="list" class="active" id="btnList">📋 Liste</button>
+        <button data-view="map" id="btnMap">🗺️ Harita</button>
+      </div>
+      <button class="fav-counter" id="favToggle">❤️ <span id="favCount">0</span> Favori</button>
+    </div>
+    <div class="filter-panel" id="filterPanel">
+      <div class="filter-panel-inner">
+        <div class="toolbar-row">
+          <span class="filter-group-label">Tier</span>
+          <button class="filter-chip" data-filter-type="tier" data-filter-value="high">★ Şef İşi</button>
+          <button class="filter-chip" data-filter-type="tier" data-filter-value="mid">◆ Klasik</button>
+          <button class="filter-chip" data-filter-type="tier" data-filter-value="budget">¥ Uygun</button>
+          <span class="filter-group-label" style="margin-left:8px">Fiyat</span>
+          <button class="filter-chip" data-filter-type="price" data-filter-value="1">¥</button>
+          <button class="filter-chip" data-filter-type="price" data-filter-value="2">¥¥</button>
+          <button class="filter-chip" data-filter-type="price" data-filter-value="3">¥¥¥</button>
+          <button class="filter-chip" data-filter-type="price" data-filter-value="4">¥¥¥¥</button>
+        </div>
+        <div class="toolbar-row">
+          <span class="filter-group-label">Bölge</span>
+          <div class="filter-chips" id="regionChips"></div>
+          <button class="clear-filters" id="clearFilters">Temizle</button>
+        </div>
+      </div>
+    </div>
+    <div class="results-count" id="resultsCount"></div>
+  </div>
+</div>
+
+<!-- ===== MAP CONTAINER ===== -->
+<div id="map-container">
+  <div id="map"></div>
+</div>
+
+<!-- ===== LIST CONTAINER ===== -->
+<div class="container" id="listContainer">
+  <!-- JS render -->
+</div>
+
+<!-- ===== TIPS ===== -->
+<section class="tips" id="tips">
+  <div class="container">
+    <h2>Pratik Tavsiyeler</h2>
+    <p>Tokyo'da rezervasyon, sıralama ve genel gurmé navigasyonu.</p>
+
+    <div class="tips-grid">
+      <div class="tip-card">
+        <h3>🎫 Rezervasyon Platformları</h3>
+        <ul>
+          <li><a href="https://omakase.in/en" target="_blank">OMAKASE</a> — sushi/üst tier ön ödemeli</li>
+          <li><a href="https://pocket-concierge.jp/en" target="_blank">Pocket Concierge</a> — yabancı dostu, üst tier</li>
+          <li><a href="https://www.tablecheck.com" target="_blank">TableCheck</a> — orta-üst tier geniş seçim</li>
+          <li><a href="https://www.hotpepper.jp" target="_blank">HotPepper</a> — orta segment İngilizce</li>
+          <li><a href="https://tabelog.com" target="_blank">Tabelog</a> — ayın 1'inde yeni slot'lar</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>⭐ Tabelog Puan Ölçeği</h3>
+        <ul>
+          <li><strong>3.5+</strong> — çok iyi</li>
+          <li><strong>3.8+</strong> — mükemmel</li>
+          <li><strong>4.0+</strong> — nadir, üst kalite</li>
+          <li><strong>4.5+</strong> — ulusal/uluslararası üst</li>
+          <li>Tabelog ölçeği Google'dan çok daha katı</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>🏆 Award & Hyakumeiten</h3>
+        <ul>
+          <li><strong>Hyakumeiten (百名店)</strong>: Top 100 yıllık liste</li>
+          <li><strong>Gold Award</strong>: En üst tier (~50 mekan/yıl)</li>
+          <li><strong>Silver Award</strong>: İkinci tier</li>
+          <li><strong>Bronze Award</strong>: Üçüncü tier</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>💡 Üst Tier Stratejisi</h3>
+        <ul>
+          <li>1–3 ay öncesinden planla</li>
+          <li>Otel concierge kritik (Aman, Park Hyatt)</li>
+          <li>Bazı sadece tavsiye ile (Saito, Sugita)</li>
+          <li>Instagram DM bazıları için tek yol (Asanuma)</li>
+          <li>Pecotter ~¥5,000 fee ile zor masaları açar</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>🗺️ Bölgesel Plan Önerileri</h3>
+        <ul>
+          <li><strong>Ginza Günü:</strong> Centre Bakery (sabah) → Hashigo (öğle) → Birdland (akşam)</li>
+          <li><strong>Ogikubo Gurmé:</strong> Takeshige tantanmen + Tomato curry</li>
+          <li><strong>Setagaya Artisan:</strong> Bonnet d'Ane + L'Atelier de Plaisir + Asako Iwayanagi</li>
+          <li><strong>İzakaya Gecesi:</strong> Andy's → Buri (Yurakucho–Ebisu, 15 dk metro)</li>
+        </ul>
+      </div>
+
+      <div class="tip-card">
+        <h3>⚠️ Sıralı Mekanlar İçin</h3>
+        <ul>
+          <li>Nakiryū sabah 8'de bilet al</li>
+          <li>Tomato hafta içi açılıştan önce git</li>
+          <li>Akira hafta içi öğle az kuyruk</li>
+          <li>Usagiya Çar kapalı, sabah git</li>
+          <li>L'Atelier 15-30 dk standart</li>
+        </ul>
+      </div>
+
+      <div class="tip-card span-2">
+        <h3>🗣️ Japonca Sipariş Kalıpları</h3>
+        <p style="font-size:12px;color:rgba(247,242,234,0.55);margin-bottom:6px">Her mekan kartında özel kalıp var. Genel olarak en çok işine yarayacaklar:</p>
+        <div class="phrase-grid">
+          <div class="phrase">
+            <div class="jp">すみません</div>
+            <div class="ro">Sumimasen</div>
+            <div class="tr">Affedersiniz / personel çağırma</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">お任せでお願いします</div>
+            <div class="ro">Omakase de onegaishimasu</div>
+            <div class="tr">"Şefin seçimi olsun lütfen"</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">英語のメニューありますか？</div>
+            <div class="ro">Eigo no menyū arimasu ka?</div>
+            <div class="tr">"İngilizce menü var mı?"</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">これ一つください</div>
+            <div class="ro">Kore hitotsu kudasai</div>
+            <div class="tr">"Bundan bir tane lütfen" (göstererek)</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">辛さは普通でお願いします</div>
+            <div class="ro">Karasa wa futsū de onegaishimasu</div>
+            <div class="tr">"Acılığı normal olsun" (tantanmen için)</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">お会計お願いします</div>
+            <div class="ro">Okaikei onegaishimasu</div>
+            <div class="tr">"Hesabı alabilir miyim?"</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">ごちそうさまでした</div>
+            <div class="ro">Gochisōsama deshita</div>
+            <div class="tr">"Yemek için teşekkürler" (çıkarken)</div>
+          </div>
+          <div class="phrase">
+            <div class="jp">クレジットカード使えますか？</div>
+            <div class="ro">Kurejitto kādo tsukaemasu ka?</div>
+            <div class="tr">"Kart kabul ediyor musunuz?"</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Tokyo Tabelog Gurmé Rehberi v5</strong> · Hazırlayan: Claude · Mayıs 2026</p>
+  <p style="margin-top:8px">Veriler: Tabelog Hyakumeiten/Award · Google Places · Michelin Guide Tokyo<br/>
+  Fotoğraflar: Unsplash (kategori örnekleri) — mekana özel için kartlardaki Google arama linkine tıklayın.<br/>
+  Fiyatlar yaklaşık, mevsime ve mekana göre değişebilir.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  // ===== PHOTO POOL (Unsplash CDN, test edilmiş ID'ler) =====
+  const PHOTO_POOL = {
+    tantanmen_food: ['1591814468924-caf88d1232e1','1623341214825-9f4f963727da','1557872943-16a5ac26437e'],
+    ramen_food:     ['1623341214825-9f4f963727da','1591814468924-caf88d1232e1','1557872943-16a5ac26437e'],
+    sushi_food:     ['1611143669185-af224c5e3252','1579871494447-9811cf80d66c','1617196034796-73dfa7b1fd56'],
+    curry_food:     ['1631292784640-2b24be784d5d','1551326844-4df70f78d0e9'],
+    tempura_food:   ['1606491956689-2ea866880c84','1606491956689-2ea866880c84'],
+    yakitori_food:  ['1604908177453-7462950a6a3b','1554866585-cd94860890b7'],
+    izakaya_food:   ['1568901346375-23c9450c58cd','1554866585-cd94860890b7','1607301406259-dfb186e15de8'],
+    sweets_food:    ['1551024601-bec78aea704b','1606983340126-99ab4feaa64a','1623653387945-2fd25214f8fc'],
+    bakery_food:    ['1549931319-a545dcf3bc73','1608198093002-ad4e005484ec','1568254183919-78a4f43a2877'],
+    soba_food:      ['1591814468924-caf88d1232e1','1623341214825-9f4f963727da','1557872943-16a5ac26437e'],
+    tonkatsu_food:  ['1606491956689-2ea866880c84','1604908177453-7462950a6a3b','1549931319-a545dcf3bc73'],
+    venue_atmos:    ['1496116218417-1a781b1c416c','1556909114-f6e7ad7d3136','1517331156700-3c241d2b4d83','1569718212165-3a8278d5f624','1565299543923-37dd37887442','1559925393-8be0ec4767c8','1617196701537-7329482cc9fe','1567337710282-00832b415979']
+  };
+  function imgUrl(id, w, h) {
+    return `https://images.unsplash.com/photo-${id}?w=${w}&h=${h}&fit=crop&auto=format&q=80`;
+  }
+  function photoFood(cat, idx) {
+    const pool = PHOTO_POOL[cat + '_food'] || PHOTO_POOL.venue_atmos;
+    return imgUrl(pool[idx % pool.length], 600, 440);
+  }
+  function photoVenue(idx) {
+    const pool = PHOTO_POOL.venue_atmos;
+    return imgUrl(pool[idx % pool.length], 420, 440);
+  }
+
+  // SVG fallback for failed photo loads
+  function svgFallback(cat, kind) {
+    const emoji = {
+      tantanmen:'🌶️', ramen:'🍜', sushi:'🍣', curry:'🍛',
+      tempura:'🍤', yakitori:'🍢', izakaya:'🍶', sweets:'🍡', bakery:'🥖',
+      soba:'🥢', tonkatsu:'🍖'
+    }[cat] || '🍽️';
+    const grad = kind === 'venue'
+      ? "<linearGradient id='g' x1='100%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%23c41e3a'/><stop offset='100%25' stop-color='%237a1a1a'/></linearGradient>"
+      : "<linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%237a1a1a'/><stop offset='100%25' stop-color='%23c41e3a'/></linearGradient>";
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 320' preserveAspectRatio='xMidYMid slice'><defs>${grad}</defs><rect width='420' height='320' fill='url(%23g)'/><text x='210' y='195' text-anchor='middle' font-size='130' opacity='0.95'>${emoji}</text><text x='210' y='265' text-anchor='middle' font-family='sans-serif' font-size='11' fill='white' opacity='0.7' letter-spacing='3'>${cat.toUpperCase()}</text></svg>`;
+  }
+
+  // ===== VENUE DATA =====
+  const VENUES = [
+    // ===== TANTANMEN =====
+    {
+      id:'nakiryu', category:'tantanmen', tier:'high',
+      name:'Nakiryū', nameJp:'創作麺工房 鳴龍', region:'Shin-Otsuka',
+      tabelog:'3.87', michelin:'Michelin ★', award:null,
+      price:'¥1,500-2,000', priceBand:1,
+      hours:'Pazar Kapalı · 11:00-15:30',
+      description:'Tantanmen kategorisinin tek Michelin yıldızlı mekanı. Bilet sistemi ile çalışıyor — sabah 8\'den itibaren kapıdaki makineden saat seçimi yapılıyor.',
+      signature:'Tan Tan Men (担々麺) ¥1,800 — krema-susamlı çorba, ince erişte, taze fıstık. Yumurta + ekstra domuz pirzola eklemesi ¥+300.',
+      bookingNote:'<strong>Rezervasyon yok</strong> — sabah 8:00\'de kapıya gidip bilet alınmalı. Hafta içi 9:45\'te bile öğleden sonra slot\'larına kalabilirsin. Çıkış zamanından 5 dk önce dön.',
+      placeId:'ChIJQ7G7DnWNGGARB3r1SP30PMk',
+      tabelogUrl:'https://tabelog.com/tokyo/A1322/A132201/13146191/',
+      phone:'+81363041811',
+      lat:35.7321, lng:139.7290, station:'Shin-Otsuka (JR Yamanote)',
+      jpOrder:{ jp:'担々麺と煮玉子と豚バラください', ro:'Tantanmen to nitamago to butabara kudasai', tr:'"Tantanmen, marine yumurta ve domuz pirzola lütfen"' },
+      foodIdx:0, venueIdx:0
+    },
+    {
+      id:'ogikubo-takeshige', category:'tantanmen', tier:'high',
+      name:'Ogikubo Takeshige', nameJp:'荻窪武茂', region:'Ogikubo',
+      tabelog:'3.86', michelin:null, award:'Top 100 Ramen 2025',
+      price:'¥1,200', priceBand:1,
+      hours:'Her Gün 11:00-22:30',
+      description:'Şef Takeshige el yapımı erişte ile yumuşatılmış krema-tantanmen sunuyor. Aynı bölgede Tomato curry de var — birleşik plan yapabilirsin.',
+      signature:'Rich Tantanmen (濃厚担々麺) — krema-süt çorba, acı-susam-numbing dengeli. Mustard greens\'li kıyma topping bol.',
+      placeId:'ChIJXTfGTKrtGGARH1LWSl_Eh9Y',
+      tabelogUrl:'https://tabelog.com/tokyo/A1321/A132101/13226443/',
+      lat:35.7045, lng:139.6213, station:'Ogikubo (JR Chuo)',
+      jpOrder:{ jp:'濃厚担々麺ください', ro:'Nōkō tantanmen kudasai', tr:'"Rich tantanmen lütfen"' },
+      foodIdx:1, venueIdx:1
+    },
+    {
+      id:'shina-men-hashigo', category:'tantanmen', tier:'mid',
+      name:'Shina Men Hashigo', nameJp:'支那麺 はしご 本店', region:'Ginza',
+      tabelog:'3.70', michelin:null, award:null,
+      price:'¥1,100-1,500', priceBand:1,
+      hours:'Hf İçi 11:00-05:00',
+      description:'İmza ürün "Paiko Tantanmen" (kemiksiz domuz pirzola eklemli). Eski Başbakan Ishiba favorisi. Ginza\'nın merkezinde her zaman açık, gece 5\'e kadar servis. <strong>SADECE NAKİT</strong>.',
+      signature:'Paiko Dandanmen (排骨担々麺) ¥1,400 — Sichuan tarzı baharatlı çorba + kızarmış domuz pirzola. Gyoza yanında.',
+      placeId:'ChIJy-LHFO-LGGARkXOtNNVUYG8',
+      phone:'+81335711750',
+      lat:35.6720, lng:139.7654, station:'Ginza (Ginza Line)',
+      jpOrder:{ jp:'排骨担々麺ください', ro:'Paiko tantanmen kudasai', tr:'"Paiko tantanmen lütfen"' },
+      foodIdx:2, venueIdx:2
+    },
+    {
+      id:'usagi', category:'tantanmen', tier:'mid',
+      name:'Usagi', nameJp:'うさぎ', region:'Shibuya',
+      tabelog:'3.69', michelin:null, award:null,
+      price:'¥1,200-2,300', priceBand:2,
+      hours:'Sa Pz Kapalı · Sadece Öğle',
+      description:'Susuz tantanmen uzmanı. Sahibi hip-hop sanatçısı <strong>Nujabes\'in kardeşi</strong> — fonda hep Nujabes çalar. Atmosfer ramen kadar önemli.',
+      signature:'Special Truffle Ramen (特製トリュフラーメン) ¥2,300 — pahalı ama imza. Klasik tantanmen ¥1,300 daha popüler.',
+      placeId:'ChIJ_zgtC1WLGGARLOeXeuORjxw',
+      lat:35.6580, lng:139.6960, station:'Shinsen (Keio Inokashira)',
+      jpOrder:{ jp:'特製トリュフラーメンください', ro:'Tokusei toryufu rāmen kudasai', tr:'"Özel trüflü ramen lütfen"' },
+      foodIdx:0, venueIdx:3
+    },
+
+    // ===== RAMEN =====
+    {
+      id:'ramenya-shima', category:'ramen', tier:'high',
+      name:'Ramenya Shima', nameJp:'らぁ麺や 嶋', region:'Shinjuku',
+      tabelog:'3.92', michelin:null, award:'Top 100 Ramen #1 (2025)',
+      price:'¥2,000', priceBand:2,
+      hours:'Hf Sn Kapalı · 8:45-14:00',
+      description:'2025\'in 1 numarası. Berrak white shoyu çorba, klasik teknik. Şef tek başına çalışıyor, rezervasyon zorunlu (TableCheck\'ten).',
+      signature:'Special White Shoyu Ramen (特製白醤油らぁ麺) ¥2,000 — wonton + 2 farklı chashu + onsen yumurta. Beyaz shoyu klasik shoyudan daha yumuşak.',
+      bookingNote:'<strong>Rezervasyon zorunlu</strong> — TableCheck\'ten 1 gün önce sabah 08:00\'de açılıyor. Çabuk dolar. ¥780 booking fee.',
+      placeId:'ChIJTT3M7M7zGGARwooMR53XFLE',
+      bookingUrl:'https://www.tablecheck.com/shops/ramenyashima/reserve',
+      lat:35.6896, lng:139.6938, station:'Nishi-Shinjuku-Gochome (Toei Oedo)',
+      jpOrder:{ jp:'特製白醤油らぁ麺ください', ro:'Tokusei shiroshōyu ramen kudasai', tr:'"Özel beyaz shoyu ramen lütfen"' },
+      foodIdx:0, venueIdx:4
+    },
+    {
+      id:'tsuta', category:'ramen', tier:'high',
+      name:'Japanese Soba Noodles Tsuta', nameJp:'蔦', region:'Yoyogi-Uehara',
+      tabelog:'3.78', michelin:'Eski Michelin ★', award:'Top 100 #47',
+      price:'¥1,500-4,000', priceBand:2,
+      hours:'Pzt-Çar Kapalı',
+      description:'<strong>Dünyanın ilk Michelin yıldızlı ramen restoranı</strong>. Truffle yağlı shoyu ramen ünlü. Yoyogi-Uehara\'ya taşındı, sahibi kendisi yapar.',
+      signature:'Special Truffle Shoyu Soba ¥4,000 — siyah trüf yağı + porcini essence + chashu. "Combo set" 4,000¥ ekstra side dishlerle.',
+      placeId:'ChIJVVVVVZiNGGAR_Dkw0TJHoN4',
+      phone:'+81364168620',
+      lat:35.6675, lng:139.6822, station:'Yoyogi-Uehara (Chiyoda/Odakyu)',
+      jpOrder:{ jp:'特製トリュフ醤油Sobaください', ro:'Tokusei toryufu shōyu soba kudasai', tr:'"Özel trüflü shoyu soba lütfen"' },
+      foodIdx:1, venueIdx:5
+    },
+
+    // ===== SUSHI =====
+    {
+      id:'sushi-saito', category:'sushi', tier:'high',
+      name:'Sushi Saito', nameJp:'鮨 さいとう', region:'Roppongi',
+      tabelog:'4.62', michelin:'Michelin ★★★', award:'GOLD 2017-2026',
+      price:'¥40,000+', priceBand:4,
+      hours:'Pz Kapalı',
+      description:'2017\'den beri kesintisiz Tabelog Gold. Dünyanın en zor masası kabul ediliyor. Klasik Edomae teknik, mükemmel ton balığı.',
+      signature:'Akşam omakase — tsumami (zarif başlangıçlar) + 15-18 parça nigiri. Otoro, anago, uni vurguları.',
+      bookingNote:'<strong>⚠ Standart yöntem yok</strong> — Sadece otel concierge (Aman, Park Hyatt, Mandarin Oriental) veya mevcut müşteri tavsiyesi ile. Pocket Concierge bazen masa açabilir, ¥10,000+ komisyon.',
+      placeId:'ChIJscN5u4-LGGARIyRklEh6-e4',
+      bookingUrl:'https://pocket-concierge.jp/en',
+      lat:35.6678, lng:139.7406, station:'Roppongi-Itchome (Nanboku)',
+      jpOrder:{ jp:'お任せでお願いします', ro:'Omakase de onegaishimasu', tr:'"Şefin seçimi olsun lütfen"' },
+      foodIdx:0, venueIdx:6
+    },
+    {
+      id:'sugita', category:'sushi', tier:'high',
+      name:'Sugita', nameJp:'日本橋蛎殻町 すぎた', region:'Nihonbashi',
+      tabelog:'4.65', michelin:null, award:'GOLD',
+      price:'¥35,000', priceBand:4,
+      hours:'Pz Kapalı',
+      description:'Klasik Edomae sushi\'nin saf hali. Kırmızı sirkeli pirinç (büyük şari), tuz vurgusu. Geleneksel olgunlaştırma teknikleri.',
+      signature:'Sugita Omakase — 2 saatlik deneyim. Şefin kişiliği kibar, teknik keskin. Akami (lean tuna) imzalı.',
+      bookingNote:'<strong>Zor rezervasyon</strong> — İlk müşteri özel oda; ikinci ziyarette kontuar açılır. Çoğu yabancı <a href="https://pecotter.jp">Pecotter</a> kullanır (~¥5,000 fee).',
+      placeId:'ChIJAQBM40SJGGARE_FACL6szA0',
+      phone:'+81336693855',
+      lat:35.6850, lng:139.7820, station:'Suitengūmae (Hanzōmon)',
+      jpOrder:{ jp:'お任せでお願いします', ro:'Omakase de onegaishimasu', tr:'"Şefin seçimi olsun lütfen"' },
+      foodIdx:1, venueIdx:7
+    },
+    {
+      id:'tachigui-akira', category:'sushi', tier:'budget',
+      name:'Tachigui Sushi Akira', nameJp:'立喰い寿司 あきら', region:'Shimbashi',
+      tabelog:'3.68', michelin:'Bib Gourmand 2x', award:null,
+      price:'¥6,000-8,000', priceBand:2,
+      hours:'60 dk dönüş · Ayakta',
+      description:'Şef Naonori Tajima\'nın omakase mekanı Sushi Shōryū ¥26K, Akira\'da aynı kalite parça başı ¥380-880. Ayakta yenir, 60 dk dönüş. Yabancılara erişilebilir lüks.',
+      signature:'"Omakase set" 12 parça ~¥6,500. Tek tek alınca: Shima aji, akami, kohada en güçlü. <strong>Aged tuna geçmiş yorumlarda zayıf</strong> bulunmuş, ondan kaçın.',
+      bookingNote:'<strong>OMAKASE platformundan</strong> rezervasyon mümkün (ön ödemeli). Sıraya da girilir — hafta içi öğle az bekleme, hafta sonu akşam 30+ dk.',
+      placeId:'ChIJj88Cz4mLGGAReoxmbcXVHCw',
+      bookingUrl:'https://omakase.in/en',
+      lat:35.6669, lng:139.7587, station:'Shimbashi (JR Yamanote)',
+      jpOrder:{ jp:'おまかせセットください', ro:'Omakase setto kudasai', tr:'"Omakase set lütfen"' },
+      foodIdx:2, venueIdx:0
+    },
+
+    // ===== CURRY =====
+    {
+      id:'tomato-curry', category:'curry', tier:'high',
+      name:'European Curry Tomato', nameJp:'トマト', region:'Ogikubo',
+      tabelog:'4.24', michelin:null, award:'Top 100 Curry #1',
+      price:'¥2,500-3,500', priceBand:2,
+      hours:'Çar/Per Kapalı',
+      description:'36 baharatla bir hafta dem-işlenen Avrupa tarzı curry. Hafta sonu 2-3 saat kuyruk normal — hafta içi öğle açılıştan önce gidersen az beklersin.',
+      signature:'Wagyu Beef Tongue Curry (黒毛和牛タンカレー) ~¥3,200 — uzun pişmiş sığır dili, koyu sos. İmza ürün. Plain beef curry ¥2,500 daha hızlı tükeniyor.',
+      searchQuery:'European Curry Tomato Ogikubo',
+      lat:35.7050, lng:139.6195, station:'Ogikubo (JR Chuo)',
+      jpOrder:{ jp:'黒毛和牛タンカレーください', ro:'Kuroge wagyū tan karē kudasai', tr:'"Wagyu sığır dili curry lütfen"' },
+      foodIdx:0, venueIdx:1
+    },
+    {
+      id:'katchar-batchar', category:'curry', tier:'mid',
+      name:'Katchar Batchar', nameJp:'カッチャルバッチャル', region:'Shin-Otsuka',
+      tabelog:'3.75', michelin:null, award:'Bronze · Top 100 3 yıl',
+      price:'¥3,000', priceBand:2,
+      hours:'Düzenli',
+      description:'Hint curry\'sine Japon dokunuşu. 2. katta, tabela yok — Google Maps ile bul. Nakiryu (tantanmen) ile aynı bölgede, birleşik plan.',
+      signature:'Mutton curry set ~¥2,800 — pilav + naan + 2 curry kombosu. Yoğun baharat ama Tomato\'ya kıyasla hafif.',
+      searchQuery:'Katchar Batchar Shin-Otsuka',
+      lat:35.7315, lng:139.7295, station:'Shin-Otsuka (JR Yamanote)',
+      jpOrder:{ jp:'マトンカレーセットください', ro:'Maton karē setto kudasai', tr:'"Koyun curry set lütfen"' },
+      foodIdx:1, venueIdx:2
+    },
+
+    // ===== TEMPURA =====
+    {
+      id:'tempura-kondo', category:'tempura', tier:'high',
+      name:'Tempura Kondo', nameJp:'てんぷら近藤', region:'Ginza',
+      tabelog:'4.32', michelin:'Michelin ★★', award:'Hyakumeiten',
+      price:'¥15,000-20,000', priceBand:3,
+      hours:'Pz Kapalı',
+      description:'Sebze tempura kavramının öncüsü. <strong>En kolay rezerve edilen üst tier tempura</strong>. TableCheck\'ten 1-2 hafta önceden bulunabilir.',
+      signature:'<strong>İmza:</strong> Tatlı patates tempura (40 dk pişer, mutlaka ön sipariş!) + havuç kakiage. İkisini de set sırasında söyle.',
+      searchQuery:'Tempura Kondo Ginza',
+      bookingUrl:'https://www.tablecheck.com',
+      lat:35.6727, lng:139.7635, station:'Ginza (Ginza Line)',
+      jpOrder:{ jp:'コースとさつまいもをお願いします', ro:'Kōsu to satsumaimo wo onegaishimasu', tr:'"Course menu ve tatlı patates lütfen"' },
+      foodIdx:0, venueIdx:3
+    },
+    {
+      id:'tempura-asanuma', category:'tempura', tier:'high',
+      name:'Tempura Asanuma', nameJp:'天ぷら 浅沼', region:'Nihonbashi',
+      tabelog:'4.46', michelin:null, award:'SILVER 2026',
+      price:'¥20,000+', priceBand:4,
+      hours:'Pz Kapalı',
+      description:'Yamagata kökenli şef. Hafif ince hamur, mevsim sebzeleri. 8 koltuk, Tabelog Silver Award kazanınca rezerve etmek zorlaştı.',
+      signature:'Akşam omakase tempura course — 15-20 parça mevsim ürünü. Anago (deniz yılan balığı) ve karides en güçlü.',
+      bookingNote:'<strong>⚠ Sadece Instagram DM</strong> — <a href="https://www.instagram.com/pateknautilus40/">@pateknautilus40</a> üzerinden, Japonca tercih. Min 2 kişi. Otel concierge yardımı şart.',
+      searchQuery:'Tempura Asanuma Nihonbashi',
+      instagram:'https://www.instagram.com/pateknautilus40/',
+      lat:35.6840, lng:139.7745, station:'Nihonbashi (Tozai)',
+      jpOrder:{ jp:'お任せコースでお願いします', ro:'Omakase kōsu de onegaishimasu', tr:'"Omakase course lütfen"' },
+      foodIdx:0, venueIdx:4
+    },
+
+    // ===== YAKITORI =====
+    {
+      id:'torishiki', category:'yakitori', tier:'high',
+      name:'Torishiki', nameJp:'鳥しき', region:'Meguro',
+      tabelog:'4.35', michelin:'Michelin ★', award:'GOLD 2017-2022',
+      price:'¥12,000', priceBand:3,
+      hours:'Pzt/Sa/Pz Kapalı',
+      description:'Şef Ikegawa\'nın yoğun yüksek-ısı tekniği. Omakase, sen "dur" diyene kadar şiş gelir. 3 saatlik deneyim.',
+      signature:'Omakase course — tavuğun her parçası (göğüs, but, deri, kalp, kara ciğer) tek tek. Sebze şişleri (brokoli, mantar) bile efsane. Asla "yeter" deme.',
+      searchQuery:'Torishiki Meguro',
+      lat:35.6339, lng:139.7156, station:'Meguro (JR Yamanote)',
+      jpOrder:{ jp:'お任せコースでお願いします', ro:'Omakase kōsu de onegaishimasu', tr:'"Omakase course lütfen"' },
+      foodIdx:0, venueIdx:5
+    },
+    {
+      id:'birdland', category:'yakitori', tier:'high',
+      name:'Birdland', nameJp:'バードランド', region:'Ginza',
+      tabelog:'4.10', michelin:'Eski Michelin ★', award:null,
+      price:'¥10,000-15,000', priceBand:3,
+      hours:'Pz/Pzt Kapalı',
+      description:'Tavuğun her parçası ayrı ayrı mangalda. Set menü veya à la carte. Torishiki\'den daha kolay rezerve, Ginza istasyonu yanında.',
+      signature:'Premium course ¥12,000 — tavuk ciğer paté (kanat içi), yumurta sarısı dipping, kömür kömürü-yanmış göğüs. Şarapla eşleme yapılıyor.',
+      searchQuery:'Birdland Ginza',
+      lat:35.6714, lng:139.7656, station:'Ginza (Ginza Line)',
+      jpOrder:{ jp:'プレミアムコースをお願いします', ro:'Puremiumu kōsu wo onegaishimasu', tr:'"Premium course lütfen"' },
+      foodIdx:1, venueIdx:6
+    },
+    {
+      id:'toriyuu', category:'yakitori', tier:'budget',
+      name:'Toriyuu', nameJp:'とり喰', region:'Musashi-Koyama',
+      tabelog:'3.55', michelin:null, award:null,
+      price:'~¥1,500', priceBand:1,
+      hours:'Ayakta-Tachigui',
+      description:'Yerel mahalle ayakta-yakitori. Şişler ~¥180. Tabak yok — sokakta yenir. Salaryman atmosferi, yabancılarla dolu değil.',
+      signature:'Tavuk derisi (kawa), kanat (tebasaki), zemin et köfte (tsukune). 5 şiş + bira ~¥1,500.',
+      searchQuery:'Toriyuu Musashi Koyama',
+      lat:35.6017, lng:139.7044, station:'Musashi-Koyama (Tokyu Meguro)',
+      jpOrder:{ jp:'かわとつくねとビールください', ro:'Kawa to tsukune to biiru kudasai', tr:'"Tavuk derisi, köfte ve bira lütfen"' },
+      foodIdx:1, venueIdx:7
+    },
+
+    // ===== İZAKAYA =====
+    {
+      id:'sasagin', category:'izakaya', tier:'high',
+      name:'Sasagin', nameJp:'笹吟', region:'Yoyogi-Uehara',
+      tabelog:'3.80', michelin:null, award:null,
+      price:'¥8,000-12,000', priceBand:2,
+      hours:'Pz Kapalı',
+      description:'Efsane sake izakaya, 200+ çeşit sake. Sahibi sommelier. İngilizce konuşan personel — sake eğitimi için en iyi adres.',
+      signature:'"Sake flight" — 3 farklı sake karşılaştırma seti ¥1,800. Yanında deniz çupra başı (sea bream head) ve mevsim sashimi.',
+      bookingNote:'<strong>HotPepper</strong>\'dan rezervasyon. İngilizce arayüz var.',
+      searchQuery:'Sasagin Yoyogi Uehara',
+      bookingUrl:'https://www.hotpepper.jp',
+      lat:35.6680, lng:139.6830, station:'Yoyogi-Uehara (Chiyoda)',
+      jpOrder:{ jp:'日本酒の飲み比べセットください', ro:'Nihonshu no nomikurabe setto kudasai', tr:'"Sake karşılaştırma seti lütfen"' },
+      foodIdx:0, venueIdx:0
+    },
+    {
+      id:'yamariki', category:'izakaya', tier:'mid',
+      name:'Yamariki', nameJp:'山利喜', region:'Morishita',
+      tabelog:'3.78', michelin:null, award:'1925\'ten Beri',
+      price:'¥6,000-9,000', priceBand:2,
+      hours:'Pz Kapalı',
+      description:'1925\'ten beri açık. 40+ yıldır aynı tencerede pişen "nikomi" imza ürün. Yerli izakaya kültürünün canlı müzesi.',
+      signature:'Nikomi (煮込み) ¥900 — 40 yıl-dem işlenmiş sığır iç organ stew. Yakı domuz şişleri + sürpriz Fransız şarap listesi (çok iyi seçim).',
+      searchQuery:'Yamariki Morishita Tokyo',
+      lat:35.6817, lng:139.7984, station:'Morishita (Toei Oedo)',
+      jpOrder:{ jp:'煮込みと焼き鳥盛り合わせください', ro:'Nikomi to yakitori moriawase kudasai', tr:'"Nikomi ve yakitori karışık tabak lütfen"' },
+      foodIdx:1, venueIdx:1
+    },
+    {
+      id:'buri', category:'izakaya', tier:'budget',
+      name:'Buri', nameJp:'ぶり', region:'Ebisu',
+      tabelog:'3.55', michelin:null, award:null,
+      price:'¥3,000-5,000', priceBand:1,
+      hours:'Tachinomi (Ayakta)',
+      description:'Tokyo\'nun en ünlü tachinomi (ayakta-içme bar). Genç-hipster atmosferi.',
+      signature:'Donmuş sake (slushy gibi) ¥500 — kupa içinde gelir, <strong>kupayı hediye olarak götürebilirsin</strong>. Yakitori şişleri yanında.',
+      searchQuery:'Buri tachinomi Ebisu',
+      lat:35.6470, lng:139.7100, station:'Ebisu (JR Yamanote)',
+      jpOrder:{ jp:'凍結酒ください', ro:'Tōketsushu kudasai', tr:'"Donmuş sake lütfen"' },
+      foodIdx:2, venueIdx:2
+    },
+    {
+      id:'andys-shin-hinomoto', category:'izakaya', tier:'budget',
+      name:"Andy's Shin Hinomoto", nameJp:'アンディーズ・新日の基', region:'Yurakucho',
+      tabelog:'3.65', michelin:null, award:null,
+      price:'¥4,000-6,000', priceBand:2,
+      hours:'Pz Kapalı',
+      description:'İngiliz sahip Andy 40+ yıldır işletiyor. <strong>Yabancılar için en kolay otantik izakaya</strong>. Toyosu\'dan günlük balık.',
+      signature:'Sashimi platter (chef\'s choice) ¥2,500 — günün en taze balıkları. Yanında highball ve grilled fish.',
+      bookingNote:'<strong>Telefon rezervasyon zorunlu</strong> — Andy direkt İngilizce konuşur, çok yardımcı.',
+      searchQuery:"Andy's Shin Hinomoto Yurakucho",
+      phone:'+81332144467',
+      lat:35.6749, lng:139.7639, station:'Yurakucho (JR Yamanote)',
+      jpOrder:{ jp:'お任せの刺身盛りください', ro:'Omakase no sashimi mori kudasai', tr:'"Şefin seçimi sashimi tabağı lütfen" (Andy zaten İngilizce anlar 🙂)' },
+      foodIdx:0, venueIdx:3
+    },
+
+    // ===== SWEETS =====
+    {
+      id:'asako-iwayanagi', category:'sweets', tier:'high',
+      name:'Patisserie Asako Iwayanagi', nameJp:'パティスリィ アサコ イワヤナギ', region:'Todoroki',
+      tabelog:'3.85', michelin:null, award:'Sweets Hyakumeiten',
+      price:'~¥2,000', priceBand:2,
+      hours:'Pzt/Sa Kapalı',
+      description:'Tokyo\'nun parfait kraliyetinin tepesi. Cafe rezervasyon şart, takeaway mümkün.',
+      signature:'Parfait Bijou ¥2,000 — mevsim meyve/krema/jelly katmanlı sanat eseri. Sezonu takip et: çilek (kış), şeftali (yaz), kestane (sonbahar).',
+      searchQuery:'Patisserie Asako Iwayanagi',
+      website:'https://shop.asakoiwayanagi.com/',
+      lat:35.6021, lng:139.6504, station:'Todoroki (Tokyu Oimachi)',
+      jpOrder:{ jp:'パフェ・ビジューください', ro:'Pafe Bijū kudasai', tr:'"Parfait Bijou lütfen"' },
+      foodIdx:0, venueIdx:4
+    },
+    {
+      id:'ryoura', category:'sweets', tier:'high',
+      name:'Ryoura', nameJp:'リョウラ', region:'Yoga',
+      tabelog:'3.78', michelin:null, award:'Sweets Hyakumeiten',
+      price:'¥600-1,000', priceBand:1,
+      hours:'Sa/Çar Kapalı',
+      description:'Şef Hironobu Ryoura (eski Pierre Hermé). Sadece takeaway, oturma alanı yok.',
+      signature:'Momo (Peach) Pastry sezonu yaz ortası — Japonların en pahalı şeftalilerinden yapılır. Nutty Choux yıl boyunca.',
+      searchQuery:'Ryoura Yoga Tokyo',
+      website:'https://www.ryoura.com/',
+      lat:35.6224, lng:139.6378, station:'Yōga (Tokyu Den-en-toshi)',
+      jpOrder:{ jp:'季節のケーキとモモのペストリーください', ro:'Kisetsu no kēki to momo no pesutorī kudasai', tr:'"Mevsim keki ve şeftali pastası lütfen"' },
+      foodIdx:1, venueIdx:5
+    },
+    {
+      id:'toraya-akasaka', category:'sweets', tier:'mid',
+      name:'Toraya Akasaka Honten', nameJp:'とらや 赤坂本店', region:'Akasaka',
+      tabelog:'3.70', michelin:null, award:'500 Yıl',
+      price:'¥2,000-3,000', priceBand:2,
+      hours:'Her Gün',
+      description:'Eskiden İmparatorluk sarayına servis yapan tarih. Akasaka\'daki ana bina başlı başına bir anıt. 3. katta çay salonu.',
+      signature:'3. katta matcha + nerikiri seti ¥1,800 — mevsim wagashi (sanat eseri tatlı) + tören matcha. 1. katta yokan hediye paketi.',
+      searchQuery:'Toraya Akasaka Honten',
+      website:'https://www.toraya-group.co.jp/toraya/shops/detail/?id=5',
+      lat:35.6759, lng:139.7370, station:'Akasaka-Mitsuke (Marunouchi)',
+      jpOrder:{ jp:'季節の生菓子と抹茶のセットください', ro:'Kisetsu no namagashi to matcha no setto kudasai', tr:'"Mevsim wagashi ve matcha seti lütfen"' },
+      foodIdx:2, venueIdx:6
+    },
+    {
+      id:'usagiya', category:'sweets', tier:'budget',
+      name:'Usagiya', nameJp:'うさぎや', region:'Ueno',
+      tabelog:'3.72', michelin:null, award:'Wagashi Hyakumeiten',
+      price:'¥250-300', priceBand:1,
+      hours:'Çar Kapalı · 9:00-17:00',
+      description:'Çift katmanlı dorayaki\'yi icat eden tarihi mekan. Doraemon\'un favori dorayaki tipi.',
+      signature:'Dorayaki ¥250 — fırından sıcak gelir, aynı gün tüket. 3\'lü set (dorayaki + kisaku monaka + usagi manju) ¥800.',
+      searchQuery:'Usagiya Ueno dorayaki',
+      lat:35.7141, lng:139.7774, station:'Ueno-hirokōji (Ginza Line)',
+      jpOrder:{ jp:'どら焼き三個ください', ro:'Dorayaki san-ko kudasai', tr:'"Üç dorayaki lütfen"' },
+      foodIdx:0, venueIdx:7
+    },
+
+    // ===== BAKERY =====
+    {
+      id:'bonnet-dane', category:'bakery', tier:'high',
+      name:"Boulangerie Bonnet d'Ane", nameJp:'ボネダーヌ', region:'Setagaya Mishuku',
+      tabelog:'3.85', michelin:null, award:'Google 4.6',
+      price:'¥400-750', priceBand:1,
+      hours:'Sadece Per-Paz · 11:00-17:00',
+      description:'Paris eğitimli şef Hiroshi Ogiwara. Tokyo\'nun en gerçek Paris tarzı baguette\'i.',
+      signature:'Jambon-Beurre baguette sandwich ¥750 — sadece taze baguette + jambon + tereyağ. Veya Jambon-Fromage (gruyère eklenir).',
+      placeId:'ChIJ31UHa1_zGGARd-qNewOQNSM',
+      instagram:'https://instagram.com/boulangerie_bonnetdane',
+      lat:35.6488, lng:139.6770, station:'Ikejiri-Ohashi (Tokyu Den-en-toshi)',
+      jpOrder:{ jp:'ジャンボン・ブールください', ro:'Janbon būru kudasai', tr:'"Jambon-Beurre sandviç lütfen"' },
+      foodIdx:0, venueIdx:0
+    },
+    {
+      id:'latelier-plaisir', category:'bakery', tier:'high',
+      name:"L'Atelier de Plaisir", nameJp:'ル・プレジール', region:'Setagaya Kinuta',
+      tabelog:'3.92', michelin:null, award:'Tabelog Award (çoklu)',
+      price:'¥600-1,500', priceBand:1,
+      hours:'Per/Sa/Pz Kapalı',
+      description:'Tabelog\'da üst üste ödüllü artisan. 15-30 dk kuyruk. Tokyo merkezinden uzak ama gurmelerin hac mekanı.',
+      signature:'Chocolate Orange Miche dilim ¥800 — efsane. Kouglof ve fruit-nut miche\'lerin dilimi satılır.',
+      placeId:'ChIJC-ly6GDxGGARODC7yR-4PYs',
+      website:'http://www.plaisir1999.com/',
+      lat:35.6314, lng:139.6212, station:'Soshigaya-Okura (Odakyu)',
+      jpOrder:{ jp:'ショコラ・オレンジ・ミッシュをスライスでください', ro:'Shokora orenji misshu wo suraisu de kudasai', tr:'"Chocolate Orange Miche dilim olarak lütfen"' },
+      foodIdx:1, venueIdx:1
+    },
+    {
+      id:'centre-bakery', category:'bakery', tier:'mid',
+      name:'Centre the Bakery', nameJp:'セントル ザ・ベーカリー', region:'Ginza',
+      tabelog:'3.80', michelin:null, award:'Shokupan Hyakumeiten',
+      price:'¥1,200 (kafede)', priceBand:2,
+      hours:'Her Gün 9-18',
+      description:'Tokyo\'nun en ünlü shokupan (Japon süt ekmek) uzmanı. <strong>Konum mükemmel</strong> — Ginza alışverişle birleştir.',
+      signature:'Toast Set ¥1,200 — kafede 3 farklı un\'dan shokupan + 4 tip toster (sen kendin kızartırsın) + tereyağ/reçel/jam seti. Hayat değiştirir.',
+      placeId:'ChIJE8S0lOSLGGAR84AdzQ71F3I',
+      phone:'+81335621016',
+      lat:35.6738, lng:139.7637, station:'Ginza-Itchōme (Yūrakuchō)',
+      jpOrder:{ jp:'トーストセットください', ro:'Tōsuto setto kudasai', tr:'"Toast Set lütfen"' },
+      foodIdx:2, venueIdx:2
+    },
+    {
+      id:'tokyo-curry-pan', category:'bakery', tier:'mid',
+      name:'Tokyo Curry Pan', nameJp:'東京カレーパン', region:'Asakusa',
+      tabelog:'3.65', michelin:null, award:'Google 4.6',
+      price:'¥500-700', priceBand:1,
+      hours:'Düzenli',
+      description:'Japonya\'nın imza tuzlu hamur işi "curry pan" uzmanı. Truffle yağıyla pişiyor (deep-fry değil). Senso-ji ziyaretiyle birleştir.',
+      signature:'Truffle Cheese Curry Pan ¥600 — peynir patlaması. Tonkatsu Curry Pan ¥700 daha geleneksel.',
+      placeId:'ChIJ-bpFMjyPGGARJmWLkj9sUXA',
+      instagram:'https://www.instagram.com/currypan.tokyo/',
+      lat:35.7148, lng:139.7967, station:'Asakusa (Ginza Line)',
+      jpOrder:{ jp:'トリュフチーズカレーパンください', ro:'Toryufu chīzu karē pan kudasai', tr:'"Trüflü peynir curry pan lütfen"' },
+      foodIdx:0, venueIdx:3
+    },
+
+    // ===== TANTANMEN — YENİ =====
+    {
+      id:'kikanbo-kanda', category:'tantanmen', tier:'mid',
+      name:'Karashibi Miso Ramen Kikanbo', nameJp:'鬼金棒 神田本店', region:'Kanda',
+      tabelog:'3.78', michelin:null, award:'Top 100 cult',
+      price:'¥1,000-1,500', priceBand:1,
+      hours:'11:00-21:30',
+      description:`Kanda'nın efsane "karashibi" (acı + numbing) miso ramen ve tantanmen tapınağı. Sansho biberi ve chili kombosu dilde elektrik etkisi yaratır. Acı/uyuşma seviyesini ayrı ayrı seçebilirsin.`,
+      signature:'Karashibi Miso Tantanmen ¥1,150 — sansho-chili kombosu, kalın domuz kıyması',
+      topDishes:[
+        'Karashibi Miso Ramen (鬼金棒ラーメン) — imza acı-numbing miso ramen',
+        'Karashibi Miso Tantanmen (担々麺) — yoğun susam + sansho',
+        'Tsukemen (つけ麺) — kalın erişte, koyu dipping'
+      ],
+      searchQuery:'鬼金棒 神田本店 Kikanbo Kanda',
+      phone:'+81-3-3252-1071',
+      website:'https://www.kikanbo.co.jp/',
+      bookingNote:'Rezervasyon yok. 11:00 açılışta veya 14:00-17:00 arası dene. İlk gelişte "futsū/futsū" (orta/orta) güvenli başlangıç.',
+      lat:35.6919, lng:139.7707, station:'Kanda (JR/Ginza)',
+      jpOrder:{ jp:'辛さ普通、痺れ普通の担々麺をお願いします', ro:'Karasa futsū, shibire futsū no tantanmen o onegai shimasu', tr:'"Orta acı, orta uyuşmalı tantanmen lütfen"' },
+      foodIdx:1, venueIdx:2
+    },
+    {
+      id:'shisen-tantanmen-aun', category:'tantanmen', tier:'mid',
+      name:'Shisen Tantanmen Aun', nameJp:'四川担担麺 阿吽 湯島本店', region:'Yushima',
+      tabelog:'3.79', michelin:null, award:'Top 100 Tantanmen',
+      price:'¥1,000-1,400', priceBand:1,
+      hours:'11-15, 17-22:30',
+      description:`Tokyo tantanmen sahnesinin en istikrarlı oyuncularından, 3000+ Tabelog yorumlu. Klasik Sichuan tarzı: numbing ve derin susam ezmesi dengesi. "Shiru-ari" (sulu) ve "shiru-nashi" (soslu) iki versiyon mevcut.`,
+      signature:'Shiru-nashi Tantanmen (汁なし担担麺) ¥1,000 — sulu olmayan, yağlı-susamlı "mala" tantanmen',
+      topDishes:[
+        'Shiru-nashi Tantanmen (汁なし担担麺) — imza susamlı kuru tantanmen',
+        'Shiru-ari Tantanmen (汁あり担担麺) — geleneksel sulu versiyon',
+        'Mabo Tofu Don (麻婆豆腐丼) — set olarak harika'
+      ],
+      searchQuery:'四川担担麺 阿吽 湯島',
+      phone:'+81-3-5812-4690',
+      bookingNote:'Rezervasyonsuz. Öğle saatlerinde 30-45 dk kuyruk normal.',
+      lat:35.7080, lng:139.7705, station:'Yushima (Chiyoda)',
+      jpOrder:{ jp:'汁なし担々麺、痺れ多めでお願いします', ro:'Shirunashi tantanmen, shibire ōme de onegai shimasu', tr:'"Susuz tantanmen, fazla uyuşmayla lütfen"' },
+      foodIdx:0, venueIdx:3
+    },
+
+    // ===== RAMEN — YENİ =====
+    {
+      id:'menya-itto', category:'ramen', tier:'mid',
+      name:'Menya Itto', nameJp:'麺屋 一燈', region:'Shin-Koiwa',
+      tabelog:'3.86', michelin:null, award:'Hyakumeiten 2024',
+      price:'¥1,200-1,800', priceBand:1,
+      hours:'11-15, 18-21',
+      description:`Tokyo'nun "Tsukemen Kralı" olarak anılan, balık-tavuk çift suyu ile efsane Shin-Koiwa adresi. Kalın el yapımı erişte, koyu deniz mahsulü yoğun dipping. Aşırı kuyruk var; sabah 10:00'da numara fişi alınmalı.`,
+      signature:'Nōkō Gyokai Tsukemen (濃厚魚介つけ麺) ¥1,200 — kalın deniz mahsulü dipping erişte',
+      topDishes:[
+        'Nōkō Gyokai Tsukemen (濃厚魚介つけ麺) — imza balıklı tsukemen',
+        'Tokusei Chuka Soba (特製中華そば) — özel shoyu ramen versiyonu',
+        'Ajitama Negi Chashu Men (味玉ねぎチャーシュー麺) — tam topping'
+      ],
+      searchQuery:'麺屋一燈 新小岩',
+      phone:'+81-3-3697-9787',
+      bookingNote:'Açılıştan 1-2 saat önce gidip <strong>seiri-ken (numara fişi)</strong> al. Hafta sonu 2-3 saat bekleme. Nakit (kart yok).',
+      lat:35.7170, lng:139.8632, station:'Shin-Koiwa (JR Sobu)',
+      jpOrder:{ jp:'特製濃厚魚介つけ麺、大盛りでお願いします', ro:'Tokusei nōkō gyokai tsukemen, ōmori de onegai shimasu', tr:'"Özel yoğun balıklı tsukemen, büyük porsiyon lütfen"' },
+      foodIdx:2, venueIdx:1
+    },
+    {
+      id:'konjiki-hototogisu', category:'ramen', tier:'mid',
+      name:'Sobahouse Konjiki Hototogisu', nameJp:'金色不如帰 新宿御苑本店', region:'Shinjuku',
+      tabelog:'3.85', michelin:'Bib Gourmand', award:'Hyakumeiten 2024',
+      price:'¥1,200-1,800', priceBand:1,
+      hours:'11-15, 18-21 · Çar Kapalı',
+      description:`Eskiden Michelin yıldızlı (2022-23), şimdi Bib Gourmand. İmzası: yengeç-istiridye-mantar üçlüsünden çıkan saf umami tuzlu (shio) ramen. Truffle ve porcini yağıyla tamamlanan, "consommé" tadında bir tabak.`,
+      signature:'Shio Soba (塩そば) ¥1,250 — tuzlu deniz/mantar bazlı imza ramen, truffle yağıyla',
+      topDishes:[
+        'Shio Soba (真鯛と蛤と松茸の塩そば) — şefin tuzlu imza ramen\'i',
+        'Shoyu Soba (醤油そば) — tavuk-ördek-sığır bazlı soya soslu',
+        'Kombu-sui Tsukemen (昆布水つけ麺) — günde 10 porsiyon sınırlı'
+      ],
+      searchQuery:'金色不如帰 新宿御苑',
+      phone:'+81-3-3373-4508',
+      bookingNote:'Rezervasyon yok, hafta içi öğleden önce git. Çarşamba kapalı. Malzeme bitince kapatır.',
+      lat:35.6877, lng:139.7102, station:'Shinjuku-gyoenmae (Marunouchi)',
+      jpOrder:{ jp:'塩そば、味玉トッピングお願いします', ro:'Shio soba, ajitama toppingu onegai shimasu', tr:'"Tuzlu ramen, yumurta eklemesiyle lütfen"' },
+      foodIdx:1, venueIdx:0
+    },
+    {
+      id:'ginza-hachigo', category:'ramen', tier:'high',
+      name:'Ginza Hachigo', nameJp:'銀座 八五', region:'Ginza',
+      tabelog:'3.92', michelin:'Michelin ★', award:'Hyakumeiten + ★',
+      price:'¥1,500-2,500', priceBand:1,
+      hours:'11-14:30 · Pzt/Sa Kapalı',
+      description:`Eski Beaucoup şefi Matsumura\'nın, Fransız fine-dining tekniğini bir kase shoyu ramen\'e tercüme ettiği nadide adres. Yağsız domuz consommé\'si üzerine ördek-tavuk gümüş ekleme, hassas kuru et dilimleri. Sadece öğlen açık, koltuk sayısı sınırlı.`,
+      signature:'Chuka Soba (中華そば) ¥1,800 — Fransız tekniğiyle berraklaştırılmış consommé shoyu',
+      topDishes:[
+        'Chuka Soba (中華そば) — imza saf consommé shoyu',
+        'Tokusei Chuka Soba (特製中華そば) — özel topping versiyon',
+        'Wantan Men (ワンタン麺) — el açma vantan ile'
+      ],
+      searchQuery:'銀座 八五 Ginza Hachigo ramen',
+      bookingNote:'Sadece <strong>öğlen servisi</strong> (11-14:30). Açılıştan 1+ saat önce git. Pazartesi/Salı kapalı.',
+      lat:35.6726, lng:139.7625, station:'Ginza-itchome (Yurakucho)',
+      jpOrder:{ jp:'特製中華そばをお願いします', ro:'Tokusei chūka soba o onegai shimasu', tr:'"Özel chuka soba lütfen"' },
+      foodIdx:0, venueIdx:4
+    },
+    {
+      id:'natsuya', category:'ramen', tier:'mid',
+      name:'Natsuya no Chuka Soba', nameJp:'夏葉の中華そば', region:'Akabane',
+      tabelog:'3.84', michelin:null, award:'TRY Ramen #1 yeni 2024',
+      price:'¥1,200-1,800', priceBand:1,
+      hours:'11-15 · Sa Kapalı',
+      description:`Şubat 2023'te pop-up olarak başlayıp Ocak 2024'te kalıcı dükkân açan, şimdiden 3 saat kuyruğu olan yeni nesil shoyu ramen yıldızı. İnce el açma vantan ve berrak yoğun shoyu suyu fenomen yarattı. Tokyo'nun "şu an konuşulan" yeri.`,
+      signature:'Wantan Chuka Soba (ワンタン中華そば) ¥1,400 — nazik vantan + saf shoyu kombo',
+      topDishes:[
+        'Wantan Chuka Soba (ワンタン中華そば) — yumuşak vantanlı imza',
+        'Tokusei Chuka Soba (特製中華そば) — özel topping',
+        'Aji Tama (味玉) — kıvamlı kaynamış yumurta'
+      ],
+      searchQuery:'夏葉 中華そば 赤羽',
+      bookingNote:`Sabah 09:00'da git — 2-3 saat bekleme normal. Sadece öğlen. Salı kapalı.`,
+      lat:35.7775, lng:139.7203, station:'Akabane (JR)',
+      jpOrder:{ jp:'特製ワンタン中華そばをお願いします', ro:'Tokusei wantan chūka soba o onegai shimasu', tr:'"Özel vantanlı chuka soba lütfen"' },
+      foodIdx:2, venueIdx:5
+    },
+
+    // ===== SUSHI — YENİ =====
+    {
+      id:'sushi-yoshitake', category:'sushi', tier:'high',
+      name:'Sushi Yoshitake', nameJp:'鮨 よしたけ', region:'Ginza',
+      tabelog:'4.22', michelin:'Michelin ★★', award:'Tabelog Bronze',
+      price:'¥66,000+', priceBand:4,
+      hours:'17-23 · Pz/Tatil Kapalı',
+      description:`Ginza\'nın en üst düzey omakase sushi\'lerinden biri; 2010\'dan beri Brown Place 9. katta. Şef Masahiro Yoshitake\'nin başyapıtı abalone+yengeç ciğer sosu maki olarak biliniyor. Bir dönem 3 yıldızlıydı, şimdi 2 yıldız ama Tabelog Bronze ve Sushi Tokyo Top 100 sürüyor.`,
+      signature:'Awabi to Kani Miso Maki — pişmiş abalone + yengeç ciğeri ile imza maki',
+      topDishes:[
+        'Awabi & Kani-miso Maki (鮑と蟹味噌巻き) — imza abalone-yengeç maki',
+        'Maguro Otoro Nigiri (大トロ) — yağlı kırmızı ton',
+        'Tamagoyaki (玉子焼き) — taze karides ezmeli tatlı omlet'
+      ],
+      searchQuery:'鮨よしたけ 銀座 Sushi Yoshitake',
+      phone:'+81-3-6253-7331',
+      bookingUrl:'https://www.tableall.com/restaurant/70',
+      bookingNote:'Rezervasyon zor — <strong>TableAll veya konsiyerj üzerinden</strong> 1-2 ay önce dene. Genelde 17:30 ve 20:30 iki seans.',
+      lat:35.6694, lng:139.7637, station:'Higashi-Ginza (Hibiya)',
+      jpOrder:{ jp:'おまかせコースをお願いします', ro:'Omakase kōsu o onegai shimasu', tr:'"Omakase menüyü lütfen"' },
+      foodIdx:0, venueIdx:6
+    },
+    {
+      id:'amamoto', category:'sushi', tier:'high',
+      name:'Higashiazabu Amamoto', nameJp:'東麻布 天本', region:'Higashi-Azabu',
+      tabelog:'4.55', michelin:'Michelin ★★', award:'Tabelog GOLD 2024-26',
+      price:'¥60,000-80,000', priceBand:4,
+      hours:'18:00 · 20:30 iki seans · Pz Kapalı',
+      description:`2016\'da açıldı, 6 ay içinde 2 Michelin yıldızı aldı; şimdi Tabelog Gold sahibi 8 koltuklu efsane. Şef Masamichi Amamoto Fukuoka Chuo pazarından doğrudan satın aldığı balıkları kullanır. Tokyo\'nun Tabelog skoru en yüksek sushi adresi.`,
+      signature:'Kegani Hōba-yaki — kıllı yengeç, sıcak servis edilen yengeç ciğeri',
+      topDishes:[
+        'Kegani / Tarabagani (毛蟹・タラバ蟹) — sezonluk imza yengeç',
+        'Bafun Uni Gunkan (馬糞うに軍艦) — Hokkaido bafun uni',
+        'Edomae Nigiri — kara + kırmızı sirke karışımı shari'
+      ],
+      searchQuery:'東麻布天本 Higashiazabu Amamoto',
+      phone:'+81-3-6435-2799',
+      bookingUrl:'https://www.tableall.com/restaurant/amamoto',
+      bookingNote:'Tokyo\'nun en zor rezervasyonlarından — TableAll veya konsiyerj üzerinden <strong>2-3 ay önce</strong>.',
+      lat:35.6566, lng:139.7393, station:'Akabanebashi (Oedo)',
+      jpOrder:{ jp:'本日のおまかせをお願いします', ro:'Honjitsu no omakase o onegai shimasu', tr:'"Bugünün omakase\'sini lütfen"' },
+      foodIdx:1, venueIdx:7
+    },
+    {
+      id:'harutaka', category:'sushi', tier:'high',
+      name:'Sushi Harutaka', nameJp:'鮨 はる田', region:'Ginza',
+      tabelog:'4.10', michelin:'Michelin ★★★', award:'Tokyo 2024 tek 3★ sushi',
+      price:'¥66,000+', priceBand:4,
+      hours:'12-14, 18-23 · Pz Kapalı',
+      description:`Sukiyabashi Jiro tezgâhında yıllarca çırak olan Harutaka Takahashi\'nin başyapıtı. 2024\'te 3 Michelin yıldızına yükselerek Tokyo\'nun bu yıl tek 3 yıldızlı sushi\'si oldu. 12 kişilik L-tezgâhı + özel odalar. Klasik Edo tarzı, yumuşak ama yapılı shari.`,
+      signature:'Omakase Course — 18-22 parça sezonluk nigiri + aralarda otsumami',
+      topDishes:[
+        'Kohada (こはだ) — Edo tarzı olgunlaştırılmış sardalya imza',
+        'Anago (穴子) — tereyağı kıvamında deniz yılanı',
+        'Akami Zuke (赤身漬け) — sirke-soya marine kırmızı tuna'
+      ],
+      searchQuery:'銀座 はる田 Harutaka sushi',
+      phone:'+81-3-3573-1144',
+      bookingUrl:'https://www.tableall.com/restaurant/45',
+      bookingNote:'TableAll/Pocket Concierge ile 1-2 ay önceden. Genelde dinerde 18:00/20:30 iki seans.',
+      lat:35.6710, lng:139.7644, station:'Ginza (Marunouchi/Hibiya)',
+      jpOrder:{ jp:'おまかせコースでお願いします', ro:'Omakase kōsu de onegai shimasu', tr:'"Omakase menüyü lütfen"' },
+      foodIdx:2, venueIdx:0
+    },
+
+    // ===== CURRY — YENİ =====
+    {
+      id:'bondy-jimbocho', category:'curry', tier:'mid',
+      name:'Curry Bondy', nameJp:'欧風カレー ボンディ 神保町本店', region:'Jimbocho',
+      tabelog:'3.74', michelin:null, award:'Hyakumeiten Curry 2024',
+      price:'¥1,800-2,500', priceBand:2,
+      hours:'11-22:30',
+      description:`1978\'den beri Jimbocho\'nun antika kitapçı semtinde, Tokyo\'nun "Avrupa tarzı curry" türünün başyapıtı. Demli, kahverengi, koyu ve hafif tatlı sos; yanında erimiş Camembert, haşlanmış patates ve tereyağı. Kuyruk uzun ama hızlı hareket eder.`,
+      signature:'Beef Curry (ビーフカレー) ¥1,950 — yavaş pişmiş sığır + Avrupa curry sosu',
+      topDishes:[
+        'Beef Curry (ビーフカレー) — imza demli yemek',
+        'Chicken Curry (チキンカレー) — kemikli tavuk versiyonu',
+        'Seafood Curry (シーフード) — karides, kalamar, midye'
+      ],
+      searchQuery:'ボンディ 神保町本店 Bondy curry',
+      phone:'+81-3-3234-2080',
+      bookingNote:'Rezervasyon yok. Hafta sonu 30-60 dk kuyruk. Acılık: amakuchi (tatlı), chūkara (orta), karakuchi (acı), gekikara (çok acı).',
+      lat:35.6960, lng:139.7585, station:'Jimbocho (Hanzomon)',
+      jpOrder:{ jp:'ビーフカレー、辛口でお願いします', ro:'Bīfu karē, karakuchi de onegai shimasu', tr:'"Sığır curry, acılı lütfen"' },
+      foodIdx:0, venueIdx:1
+    },
+    {
+      id:'topca-kanda', category:'curry', tier:'mid',
+      name:'Topca Kanda Honten', nameJp:'トプカ 神田本店', region:'Kanda',
+      tabelog:'3.70', michelin:null, award:'Hyakumeiten Curry 2024',
+      price:'¥1,000-1,400', priceBand:1,
+      hours:'11-21 · Pz Kapalı',
+      description:`1971\'den beri Kanda\'da, klasik Japon-curry\'sinin sade üstadı. Berrak ama yoğun mor sos, az baharatlı ama derin lezzetli. Yanında ızgara sosis veya domates dilimi seçeneği harika. Bütçe dostu yerel klasik.`,
+      signature:'Sausage Curry (ソーセージカレー) ¥1,200 — klasik karē + iri ızgara sosis',
+      topDishes:[
+        'Sōsēji Karē (ソーセージカレー) — sosisli imza',
+        'Tonkatsu Karē (とんかつカレー) — pirzola katsu üstü',
+        'Beef Curry (ビーフカレー) — yoğun sığır versiyonu'
+      ],
+      searchQuery:'トプカ 神田本店 Topca curry',
+      phone:'+81-3-3252-7666',
+      bookingNote:'Rezervasyon yok, küçük tezgâh. 13:30 sonrası rahat.',
+      lat:35.6940, lng:139.7700, station:'Awajicho (Marunouchi)',
+      jpOrder:{ jp:'ソーセージカレーをお願いします', ro:'Sōsēji karē o onegai shimasu', tr:'"Sosisli curry lütfen"' },
+      foodIdx:1, venueIdx:2
+    },
+
+    // ===== TEMPURA — YENİ =====
+    {
+      id:'mikawa-zezankyo', category:'tempura', tier:'high',
+      name:'Mikawa Zezankyo', nameJp:'みかわ 是山居', region:'Monzen-Nakacho',
+      tabelog:'4.21', michelin:'Michelin ★', award:'Tabelog Gold + Hyakumeiten',
+      price:'¥26,400', priceBand:4,
+      hours:'11:30-13:30, 17-19, 19:30-21:30 · Çar Kapalı',
+      description:`Tetsuya Saotome — "Tempura Tanrısı" lakaplı şefin başyapıtı. 30+ yıllık deneyimle yağ sıcaklığını saniye saniye kontrol eder; karides başlarının ayrı kızartıldığı ve tatlı olarak servis edildiği imza akış.`,
+      signature:'Omakase Course ¥26,400 — 12-15 parça mevsim tempura + kakiage finali',
+      topDishes:[
+        'Kuruma Ebi (車海老) — büyük çiğ karides, başları ayrı kızartılır',
+        'Anago (穴子) — pamuksu deniz yılanı, ısırınca dağılan',
+        'Kakiage Tendon (かき揚げ天丼) — kapanış karidesli pirinç kasesi'
+      ],
+      searchQuery:'みかわ 是山居 Mikawa Zezankyo',
+      phone:'+81-3-3643-8383',
+      bookingNote:'Rezervasyon zor — telefonla 1-2 ay önce. 11:30, 17:00, 19:30 üç seans. Yalnızca tek menü.',
+      lat:35.6705, lng:139.7965, station:'Monzen-Nakacho (Tozai)',
+      jpOrder:{ jp:'おまかせコースをお願いします', ro:'Omakase kōsu o onegai shimasu', tr:'"Omakase menüyü lütfen"' },
+      foodIdx:2, venueIdx:3
+    },
+    {
+      id:'fukamachi', category:'tempura', tier:'high',
+      name:'Kyobashi Tempura Fukamachi', nameJp:'京橋 天ぷら 深町', region:'Kyobashi',
+      tabelog:'4.16', michelin:'Michelin ★', award:'Tabelog Silver + Hyakumeiten',
+      price:'¥15,000-22,000', priceBand:3,
+      hours:'12-14, 17-22 · Pz Kapalı',
+      description:`Yamanoue\'nin baş tempura şefi 34 yıl çalıştıktan sonra 2002\'de kendi mekanını açan Masao Fukamachi\'nin adresi. Soğuk preslenmiş susam yağında nazikçe kızartılan hafif tempura. İki ayrı sıcaklıkta fritöz kullanır.`,
+      signature:'Lunch Course ¥11,000 — sezon 8 parça + tendon kapanış (dinerde ¥22,000)',
+      topDishes:[
+        'Megochi (めごち) — hassas beyaz balık, imza ilk parça',
+        'Anago (穴子) — tereyağı yumuşaklığında deniz yılanı',
+        'Kakiage (かき揚げ) — sezonluk sebze-karides kapanış'
+      ],
+      searchQuery:'京橋 天ぷら 深町 Fukamachi tempura',
+      phone:'+81-3-5250-8777',
+      bookingUrl:'https://www.lavietaste.com/en/restaurant/283',
+      bookingNote:'Telefonla 1+ ay önce. Lavie Taste / Pocket Concierge alternatif. Öğle daha makul fiyat.',
+      lat:35.6764, lng:139.7700, station:'Kyobashi (Ginza)',
+      jpOrder:{ jp:'おまかせコースをお願いします', ro:'Omakase kōsu o onegai shimasu', tr:'"Omakase menüyü lütfen"' },
+      foodIdx:0, venueIdx:4
+    },
+
+    // ===== YAKITORI — YENİ =====
+    {
+      id:'yakitori-imai', category:'yakitori', tier:'high',
+      name:'Yakitori Imai', nameJp:'やきとり 今井', region:'Gaienmae',
+      tabelog:'4.06', michelin:'Bib Gourmand', award:'Hyakumeiten Yakitori 2024',
+      price:'¥10,000-15,000', priceBand:3,
+      hours:'17:30-22:30 · Pz Kapalı',
+      description:`Şef Tomonori Imai\'nin Izu Shuzenji bölgesinden Amagi Shamo tavuğunu Kishu binchotan kömüründe pişirdiği rafine yakitori adresi. Omakase odaklı, sezonluk sebzelerle. İçecek eşleştirme önerisi kişisel servis öne çıkar.`,
+      signature:'Omakase Course ¥9,000-12,000 — Amagi Shamo tavuktan 10-12 parça + sebzeler',
+      topDishes:[
+        'Tsukune (つくね) — kıyma topu + çiğ yumurta sarısı sosu',
+        'Sasami Yuzu (ささみ 柚子) — yarı çiğ göğüs + taze yuzu kabuğu',
+        'Reba (レバー) — krema kıvamında ciğer'
+      ],
+      searchQuery:'やきとり今井 外苑前 Yakitori Imai',
+      phone:'+81-3-3403-0008',
+      bookingNote:'Telefonla rezervasyon zorunlu, 1+ ay önce. İlk seans 17:30, ikinci 19:30.',
+      lat:35.6692, lng:139.7195, station:'Gaienmae (Ginza)',
+      jpOrder:{ jp:'おまかせコースをお願いします、飲み物のおすすめも', ro:'Omakase kōsu o onegai shimasu, nomimono no osusume mo', tr:'"Omakase menü ve içecek önerisi lütfen"' },
+      foodIdx:1, venueIdx:5
+    },
+    {
+      id:'toriki', category:'yakitori', tier:'high',
+      name:'Toriki', nameJp:'とり喜', region:'Kinshicho',
+      tabelog:'4.04', michelin:'Michelin ★', award:'Tabelog Bronze + Hyakumeiten',
+      price:'¥10,000-15,000', priceBand:3,
+      hours:'17-22 · Pz Kapalı',
+      description:`Dünyada Michelin yıldızı alan ilk yakitori adresi (2010), 10+ yıldır yıldızını koruyor. Akadori tavuğu binchotan kömüründe yüksek sıcaklıkta hızlıca pişirir; "dinlendirme" aşaması imzasıdır. 2,5 saatlik leisurely omakase.`,
+      signature:'Omakase Course ¥10,000 — 12-15 parça Akadori + sebzeler',
+      topDishes:[
+        'Reba (レバー) — krema kıvamında ciğer, imza',
+        'Tsukune Tare (つくね タレ) — yumurta sarısı dipli kıyma topu',
+        'Sori Resu (ソリレス) — kalça eti, daha az bilinen lezzet'
+      ],
+      searchQuery:'とり喜 錦糸町 Toriki Kinshicho',
+      phone:'+81-3-3623-5253',
+      bookingUrl:'https://www.tableall.com/restaurant/339',
+      bookingNote:'TableAll / Pocket Concierge üzerinden 1+ ay önce. 17:00 ve 19:30 iki seans.',
+      lat:35.6975, lng:139.8131, station:'Kinshicho (JR/Hanzomon)',
+      jpOrder:{ jp:'おまかせコースをお願いします', ro:'Omakase kōsu o onegai shimasu', tr:'"Omakase menüyü lütfen"' },
+      foodIdx:0, venueIdx:6
+    },
+
+    // ===== İZAKAYA — YENİ =====
+    {
+      id:'donjaca', category:'izakaya', tier:'mid',
+      name:'Donjaca Honten', nameJp:'どん底 本店', region:'Shinjuku',
+      tabelog:'3.62', michelin:null, award:'Yerel klasik (1951)',
+      price:'¥4,000-6,000', priceBand:2,
+      hours:'16:30-23:30',
+      description:`1951\'den beri Shinjuku Sanchome\'nin sake-merkezli yaratıcı izakaya\'sı. Sezonluk balık, ev yapımı mezeler ve Japonya\'nın dört bir yanından yerel sake (50+ çeşit). Eski Showa atmosferi, sanat-edebiyat çevresinin uğrak yeri.`,
+      signature:'Sashimi Moriawase + Hiyaoroshi sake — sezonluk sashimi tabağı + sonbahar sake',
+      topDishes:[
+        'Sashimi Moriawase (刺身盛り合わせ) — sezonluk balıkların tabağı',
+        'Dashi-maki Tamago (出汁巻き玉子) — dashi\'li ev yapımı omlet',
+        'Atsuage Nikomi (厚揚げの煮込み) — pişmiş tofu yahnisi'
+      ],
+      searchQuery:'どん底 本店 新宿三丁目 Donjaca',
+      phone:'+81-3-3341-2497',
+      bookingNote:'Hafta içi giriş kolay, hafta sonu rezervasyon önerilir. Sake menüsü tam Japonca — şefe "osusume" iste.',
+      lat:35.6913, lng:139.7048, station:'Shinjuku-Sanchome (Marunouchi)',
+      jpOrder:{ jp:'おすすめの日本酒と刺身の盛り合わせをお願いします', ro:'Osusume no nihonshu to sashimi no moriawase o onegai shimasu', tr:'"Tavsiye sake ve sashimi tabağı lütfen"' },
+      foodIdx:1, venueIdx:7
+    },
+    {
+      id:'kainomi', category:'izakaya', tier:'mid',
+      name:'Kainomi', nameJp:'貝のみ', region:'Yotsuya',
+      tabelog:'3.71', michelin:null, award:null,
+      price:'¥6,000-9,000', priceBand:2,
+      hours:'17-23:30 · Pz Kapalı',
+      description:`Sadece kabuklu deniz mahsulleri ve sake\'ye odaklanan Yotsuya\'daki niş izakaya. İstiridye, deniztarağı, abalone; pişirme tarzları sashimi\'den ızgaraya ve sake-buharlı pişirmeye. 30+ çeşit sake, çoğu kabuklu eşleştirmek üzere seçilmiş.`,
+      signature:'Kaki Sashimi (生牡蠣) — taze çiğ istiridye, mevsime göre 3-5 bölgeden',
+      topDishes:[
+        'Hamaguri Sakamushi (蛤の酒蒸し) — sake\'de buharda midye',
+        'Awabi no Kimo Yaki (鮑の肝焼き) — ciğeriyle ızgara abalone',
+        'Kaki Furai (牡蠣フライ) — kızarmış istiridye'
+      ],
+      searchQuery:'貝のみ 四谷 Kainomi Yotsuya',
+      phone:'+81-3-3357-0888',
+      bookingNote:'Telefonla rezervasyon önerilir, küçük mekan. Sake eşleştirmesi için şefe bırak.',
+      lat:35.6857, lng:139.7295, station:'Yotsuya (Marunouchi/JR)',
+      jpOrder:{ jp:'本日のおすすめの貝と日本酒をお願いします', ro:'Honjitsu no osusume no kai to nihonshu o onegai shimasu', tr:'"Bugünün önerilen kabuklusu ve sake lütfen"' },
+      foodIdx:0, venueIdx:0
+    },
+
+    // ===== SWEETS — YENİ =====
+    {
+      id:'pierre-herme-aoyama', category:'sweets', tier:'high',
+      name:'Pierre Hermé Paris Aoyama', nameJp:'ピエール・エルメ・パリ 青山', region:'Aoyama',
+      tabelog:'3.80', michelin:null, award:'Tabelog 100 Sweets',
+      price:'¥600-1,200/parça', priceBand:2,
+      hours:'11-20',
+      description:`Macaron\'un Japonya\'daki öncüsü Pierre Hermé\'nin Tokyo\'daki ana mağazası — La Porte Aoyama 1-2. kat. İmza Ispahan (gül-ahududu-litchi), Infiniment Vanille ve Carrément Chocolat dünya çapında ünlü. 2. katta Assiette Dessert deneyimi.`,
+      signature:'Ispahan Macaron + Infiniment Vanille — gül-ahududu-litchi ve üç vanilya kombinasyonu',
+      topDishes:[
+        'Ispahan (イスパハン) — gül-ahududu-litchi imza pasta',
+        'Infiniment Vanille (アンフィニマン・ヴァニーユ) — Tahiti+Madagaskar vanilya',
+        'Tarte Infiniment Praliné Noisette — fındık ezmeli tart'
+      ],
+      searchQuery:'Pierre Hermé Aoyama La Porte',
+      phone:'+81-3-5485-7766',
+      website:'https://www.pierreherme.co.jp/',
+      instagram:'https://instagram.com/pierrehermejapon',
+      bookingNote:'Take-away kuyruksuz. 2. kat Bar Chocolat için kuyruk olabilir, hafta içi rahat.',
+      lat:35.6649, lng:139.7124, station:'Omotesando (Ginza/Chiyoda)',
+      jpOrder:{ jp:'イスパハンとアンフィニマン・ヴァニーユをお願いします', ro:'Isupahan to anfiniman vanīyu o onegai shimasu', tr:'"Ispahan ve Infiniment Vanille lütfen"' },
+      foodIdx:2, venueIdx:1
+    },
+    {
+      id:'aigre-douce', category:'sweets', tier:'high',
+      name:'Aigre Douce', nameJp:'エーグル・ドゥース', region:'Mejiro',
+      tabelog:'3.92', michelin:null, award:'Relais Desserts + Tabelog Bronze',
+      price:'¥600-900/parça', priceBand:2,
+      hours:'10-18 · Pzt/Sa Kapalı',
+      description:`Norihiko Terai\'nin 2004\'te açtığı, Coupe du Monde Pâtisserie 2003 ikincisi şefin Mejiro\'daki pastane. Saf Fransız tekniği + Japon hassasiyeti. Pastalar küçük ama mükemmel bitmiş, mevsimsel meyvelerle. Açılışta gidip seçenek bulmak şart.`,
+      signature:'Saint-Honoré + Mont Blanc — klasik Fransız mille-feuille ve kestaneli kule',
+      topDishes:[
+        'Saint-Honoré (サントノーレ) — caramelize choux + crème chiboust',
+        'Mont Blanc (モンブラン) — kestane kreması, sezon sonbahar',
+        'Fraisier (フレジエ) — çilek + crème mousseline klasik'
+      ],
+      searchQuery:'エーグル・ドゥース 目白 Aigre Douce',
+      phone:'+81-3-5988-0330',
+      website:'https://www.aigredouce.jp/',
+      instagram:'https://instagram.com/aigre_douce_official',
+      bookingNote:'Açılış 10:00\'da git, popüler tatlılar 13:00\'a kadar tükenir. Pzt/Sa kapalı.',
+      lat:35.7203, lng:139.7045, station:'Mejiro (JR Yamanote)',
+      jpOrder:{ jp:'今日のおすすめのケーキを2つお願いします', ro:'Kyō no osusume no kēki o futatsu onegai shimasu', tr:'"Bugünün önerilen pastalarından iki tane lütfen"' },
+      foodIdx:0, venueIdx:2
+    },
+
+    // ===== BAKERY — YENİ =====
+    {
+      id:'viron-shibuya', category:'bakery', tier:'mid',
+      name:'VIRON Shibuya', nameJp:'VIRON 渋谷店', region:'Shibuya',
+      tabelog:'3.80', michelin:null, award:'Tabelog 100 Bread',
+      price:'¥400-900/parça', priceBand:1,
+      hours:'09-21',
+      description:`Fransa\'nın efsanevi Minoteries Viron değirmeninden direkt ithal Retrodor unu kullanan tek Japon boulangerie. Şibuya\'nın canlı kırmızı cepheli ikonu. Klasik baguette dışarısı çıtır, içi havadar — Tokyo\'nun en iyi baguette\'i olarak kabul edilir. 2. katta brasserie sandviçler.`,
+      signature:'Baguette Retrodor ¥430 — Fransız unu, gerçek Paris baguette deneyimi',
+      topDishes:[
+        'Baguette Retrodor (バゲット レトロドール) — Paris-tarzı imza baguette',
+        'Croissant (クロワッサン) — bal mumu kıvamında katmanlar',
+        'Quiche Lorraine (キッシュ・ロレーヌ) — klasik Fransız tuzlu tart'
+      ],
+      searchQuery:'VIRON 渋谷店 boulangerie',
+      phone:'+81-3-5458-1770',
+      bookingNote:'1. kat take-away, 2. kat sandviç + brasserie. Öğleden önce git, baguette sıcak çıkar.',
+      lat:35.6604, lng:139.7036, station:'Shibuya (JR/Ginza)',
+      jpOrder:{ jp:'バゲット・レトロドールとクロワッサンをお願いします', ro:'Bagetto retorodōru to kurowassan o onegai shimasu', tr:'"Baguette Retrodor ve kruvasan lütfen"' },
+      foodIdx:1, venueIdx:3
+    },
+    {
+      id:'levain-tomigaya', category:'bakery', tier:'mid',
+      name:'Levain Tomigaya', nameJp:'ル・ヴァン 富ヶ谷店', region:'Tomigaya',
+      tabelog:'3.74', michelin:null, award:'Doğal mayalı kült (1984)',
+      price:'¥400-1,200/parça', priceBand:1,
+      hours:'08-19:30 · Pzt Kapalı',
+      description:`1984\'ten beri Tokyo\'nun doğal/vahşi maya ekmeği öncüsü. %25+ tam buğday, organik malzeme; vahşi maya yerinde üretiliyor. Kesif ekşi pain au levain, ev mayalı çeşitli somunlar. Tomigaya\'nın trendy sokağında küçük mağaza.`,
+      signature:'Pain au Levain ¥800/somun — doğal mayalı imza ekmek, ekşi ve nemli',
+      topDishes:[
+        'Pain au Levain (パン・オ・ルヴァン) — imza vahşi maya somunu',
+        'Pain Complet (パン・コンプレ) — %100 tam buğday',
+        'Pain aux Noix (パン・オ・ノワ) — cevizli somun'
+      ],
+      searchQuery:'ル・ヴァン 富ヶ谷 Levain bakery',
+      phone:'+81-3-3468-9669',
+      bookingNote:'Küçük mağaza, sabah 10-11\'de en taze. Popüler somunlar 13:00\'a kadar tükenir.',
+      lat:35.6695, lng:139.6890, station:'Yoyogi-Hachiman (Odakyu)',
+      jpOrder:{ jp:'パン・オ・ルヴァンを1/2斤お願いします', ro:'Pan o ruvan o nibun-no-ichi kin onegai shimasu', tr:'"Pain au Levain\'in yarım somununu lütfen"' },
+      foodIdx:0, venueIdx:4
+    },
+    {
+      id:'pelican-asakusa', category:'bakery', tier:'budget',
+      name:'Pelican', nameJp:'ペリカン', region:'Asakusa',
+      tabelog:'3.83', michelin:null, award:'Tokyo shokupan klasiği (1942)',
+      price:'¥500-900/somun', priceBand:1,
+      hours:'08-17 · Pz Kapalı',
+      description:`1942\'den beri Asakusa\'da yalnızca iki ürün yapıyor: shokupan ve yemek ekmeği. Bu sadelik onları Tokyo\'nun en sevdiği shokupan\'ı yaptı. Öğleden önce 1-2 ekmek sınırı olabilir. Yakındaki "Pelican Café" bu shokupan\'la kıyamet tostları yapıyor.`,
+      signature:'Shokupan 1.5 kin ¥700 — imza Japon süt ekmeği, bütün somun',
+      topDishes:[
+        'Shokupan (食パン) — imza süt ekmeği, 1/1.5/2 kin boyları',
+        'Roll Bread (ロールパン) — yemek dinner roll',
+        'Café\'de Toast & Egg Sandwich — bu ekmekten yapılan tost'
+      ],
+      searchQuery:'ペリカン 浅草 Pelican bakery',
+      phone:'+81-3-3841-4686',
+      website:'https://www.bakerpelican.com/',
+      bookingNote:'Açılış 08:00, en taze. Önceden telefonla ayırtmak mümkün — pazartesi-cumartesi açık.',
+      lat:35.7106, lng:139.7905, station:'Tawaramachi (Ginza)',
+      jpOrder:{ jp:'食パン1斤、ロールパンを6個お願いします', ro:'Shokupan ikkin, rōrupan o rokko onegai shimasu', tr:'"1 kin shokupan ve 6 dinner roll lütfen"' },
+      foodIdx:2, venueIdx:5
+    },
+
+    // ===== SOBA — YENİ KATEGORİ =====
+    {
+      id:'tamawarai', category:'soba', tier:'high',
+      name:'Tamawarai', nameJp:'玉笑', region:'Harajuku',
+      tabelog:'3.95', michelin:'Michelin ★', award:'Hyakumeiten Soba',
+      price:'¥3,000-6,000', priceBand:2,
+      hours:'11:30-15, 18-21 · Pzt Kapalı',
+      description:`Harajuku\'nun sessiz arka sokağında, Michelin yıldızlı soba adresi. %85 karabuğday %15 buğday oranlı kendine özgü erişte; günde sınırlı sayıda servis edilir. İmza "Oboro Tofu Soba": el yapımı tofu ile soğuk soba. Sezonluk tempura ve seafood eklemeleri.`,
+      signature:'Oboro Tofu Soba (おぼろ豆腐そば) ¥1,800 — el yapımı tofu üzerinde soğuk soba',
+      topDishes:[
+        'Oboro Tofu Soba (おぼろ豆腐そば) — imza tofu-soba',
+        'Seiro (せいろ) — klasik soğuk soba + dipping',
+        'Tempura Moriawase (天ぷら盛合せ) — sezonluk tempura tabağı'
+      ],
+      searchQuery:'玉笑 Tamawarai soba Harajuku',
+      phone:'+81-3-5485-0025',
+      bookingNote:'Küçük mekan, öğle saatleri kuyruk olabilir. Akşam rezervasyon ile garanti.',
+      lat:35.6705, lng:139.7095, station:'Meiji-Jingumae (Chiyoda)',
+      jpOrder:{ jp:'おぼろ豆腐そばとせいろをお願いします', ro:'Oboro tōfu soba to seiro o onegai shimasu', tr:'"Oboro tofu soba ve seiro lütfen"' },
+      foodIdx:1, venueIdx:6
+    },
+    {
+      id:'sarashina-horii', category:'soba', tier:'mid',
+      name:'Sohonke Sarashina Horii', nameJp:'総本家 更科堀井 麻布十番本店', region:'Azabu-Juban',
+      tabelog:'3.74', michelin:null, award:'Edo soba klasiği (1789)',
+      price:'¥1,800-4,000', priceBand:2,
+      hours:'11-21',
+      description:`1789\'dan beri Edo soba\'nın üç büyük okulundan biri (Sarashina, Yabu, Sunaba). Açık, neredeyse şeffaf "gosen" soba — buğday özünün en saf kısmından. Sezonluk "kawari-soba" (mor, yeşil, sakura aromalı) mağaza özelliği. Azabu-Juban honten ana adres.`,
+      signature:'Gosen Soba (御膳そば) ¥1,200 — imza beyaz/saf soba, dipping ile',
+      topDishes:[
+        'Gosen Soba (御膳そば) — Sarashina\'nın beyaz imza soba\'sı',
+        'Kawari Soba (季節の変わりそば) — mevsimsel aroma sobaları',
+        'Tempura Soba (天ぷらそば) — karides tempura ile sıcak'
+      ],
+      searchQuery:'総本家 更科堀井 麻布十番 Sarashina Horii',
+      phone:'+81-3-3403-3401',
+      website:'https://www.sarashina-horii.com/',
+      bookingNote:'Geniş mekan, genelde kuyruksuz. Akşam alkol + soba menüsü harika.',
+      lat:35.6555, lng:139.7367, station:'Azabu-Juban (Oedo)',
+      jpOrder:{ jp:'御膳そばと季節の変わりそばをお願いします', ro:'Gosen soba to kisetsu no kawari soba o onegai shimasu', tr:'"Gosen soba ve mevsimsel kawari soba lütfen"' },
+      foodIdx:0, venueIdx:7
+    },
+    {
+      id:'kanda-yabu-soba', category:'soba', tier:'mid',
+      name:'Kanda Yabu Soba', nameJp:'かんだやぶそば', region:'Kanda',
+      tabelog:'3.62', michelin:null, award:'Edo Yabu okulu (1880)',
+      price:'¥1,200-2,500', priceBand:2,
+      hours:'11:30-20:30 · Çar Kapalı',
+      description:`1880\'den beri Edo soba\'nın "Yabu" okulunun başı. Soluk yeşil renkli erişte (karabuğday endokarpından), tuzlu/koyu dipping sosu — Tokyo soba\'sının klasik aroması. 1923 depreminden sonra yeniden inşa edilmiş bahçeli tahta yapı, Showa\'ya zaman makinesi gibi. Servis kadınlarının melodik sipariş anonsları kendi başına şov.`,
+      signature:'Tenmori (天もり) ¥1,700 — soğuk soba + karides tempura, ikonik kombinasyon',
+      topDishes:[
+        'Tenmori Soba (天もりそば) — soğuk soba + tempura',
+        'Seiro Soba (せいろそば) — klasik soğuk, sade',
+        'Nukesoba (ぬきそば) — kase çorba versiyonu'
+      ],
+      searchQuery:'かんだやぶそば 神田 Kanda Yabu Soba',
+      phone:'+81-3-3251-0287',
+      website:'https://www.yabusoba.net/',
+      bookingNote:'Rezervasyon yok, hafta sonu öğle kalabalık. Bahçe tatami oturma var. Çarşamba kapalı.',
+      lat:35.6927, lng:139.7695, station:'Awajicho (Marunouchi)',
+      jpOrder:{ jp:'天もりをお願いします', ro:'Tenmori o onegai shimasu', tr:'"Tenmori (soğuk soba + tempura) lütfen"' },
+      foodIdx:2, venueIdx:0
+    },
+
+    // ===== TONKATSU — YENİ KATEGORİ =====
+    {
+      id:'narikura', category:'tonkatsu', tier:'high',
+      name:'Tonkatsu Narikura', nameJp:'とんかつ なり蔵', region:'Asagaya',
+      tabelog:'4.26', michelin:'Bib Gourmand', award:'Tabelog Bronze + Hyakumeiten · Japan #1',
+      price:'¥3,000-5,000', priceBand:2,
+      hours:'11:30-14, 17:30-21 · Pz/Pzt Kapalı',
+      description:`Tokyo\'nun (ve genelde Japonya\'nın) Tabelog\'ta puanı en yüksek tonkatsu adresi. Düşük ısıda uzun süreyle pişen "kar beyazı" tonkatsu; panko o kadar hafif ki çok az yağ emer. 2019\'da Takadanobaba\'dan Asagaya\'ya taşındı. İmza Kagoshima kurobuta + özel lard.`,
+      signature:'Hire Katsu Zen (ヒレかつ膳) ¥3,800 — beyaz fileto + pirinç + lahana + miso çorbası',
+      topDishes:[
+        'Hire Katsu (ヒレかつ) — yağsız fileto, "kar beyazı" imza',
+        'Rosu Katsu (ロースかつ) — yağlı bel, kurobuta domuz',
+        'Kushi Katsu Moriawase (串かつ盛り合わせ) — şişlik karışım'
+      ],
+      searchQuery:'とんかつ なり蔵 南阿佐ヶ谷 Narikura',
+      phone:'+81-3-5913-7421',
+      bookingUrl:'https://omakase.in/en/r/qw473765',
+      bookingNote:'<strong>Rezervasyon zorunlu</strong> — OMAKASE.in üzerinden 1+ ay önce. Walk-in yok.',
+      lat:35.6970, lng:139.6347, station:'Minami-Asagaya (Marunouchi)',
+      jpOrder:{ jp:'ヒレかつ膳をお願いします', ro:'Hire katsu zen o onegai shimasu', tr:'"Fileto tonkatsu seti lütfen"' },
+      foodIdx:1, venueIdx:1
+    },
+    {
+      id:'butagumi', category:'tonkatsu', tier:'mid',
+      name:'Butagumi', nameJp:'豚組', region:'Nishi-Azabu',
+      tabelog:'3.79', michelin:null, award:'Hyakumeiten Tonkatsu',
+      price:'¥3,500-6,500', priceBand:2,
+      hours:'11:30-15, 18-22 · Pz Kapalı',
+      description:`Nishi-Azabu\'nun eski Japon evine sığdırılmış, 50+ farklı domuz türü servis eden tonkatsu sömestri. Kagoshima kurobuta\'dan İspanya Iberico\'ya menüde — her ay "aylık özel" var. Sade hire/rosu da var ama gerçek deneyim üç farklı domuzu kıyaslamak. Rezervasyon önerilir.`,
+      signature:'Aylık Özel Domuz Hire Katsu ¥4,500-6,000 — sezonluk seçim domuz fileto',
+      topDishes:[
+        'Iberico Bellota Rosu Katsu (イベリコ豚ベジョータ) — meşe palamutuyla beslenmiş',
+        'Kagoshima Kurobuta Hire (鹿児島黒豚ヒレ) — Japonya "siyah domuz"',
+        'Hire Katsu Comparison Set (3種食べ比べ) — üç tür kıyaslama'
+      ],
+      searchQuery:'豚組 西麻布 Butagumi tonkatsu',
+      phone:'+81-3-5466-6775',
+      website:'https://www.butagumi.com/',
+      bookingNote:'Rezervasyon önerilir, küçük eski ev. Bahar/sonbahar aylık özelleri kaçırma.',
+      lat:35.6634, lng:139.7240, station:'Nogizaka (Chiyoda)',
+      jpOrder:{ jp:'今月のおすすめのヒレかつをお願いします', ro:'Kongetsu no osusume no hire katsu o onegai shimasu', tr:'"Bu ayın önerilen fileto tonkatsu\'sunu lütfen"' },
+      foodIdx:0, venueIdx:2
+    },
+    {
+      id:'tonki', category:'tonkatsu', tier:'budget',
+      name:'Tonki', nameJp:'とんき 目黒本店', region:'Meguro',
+      tabelog:'3.68', michelin:null, award:'Tokyo kült klasiği (1939)',
+      price:'¥2,200-2,800', priceBand:2,
+      hours:'16-22:30 · Sa Kapalı',
+      description:`1939\'dan beri Meguro\'nun tonkatsu tapınağı. Büyük tezgâhın etrafında 30+ koltuk; herkes şefin koreografi gibi çalışmasını izler. Klasik kalın panko, "soba" tarzı domuz, sınırsız lahana + ekmek + miso çorbası eklemeleri. Hire ile rosu arasında karar veremezsen "kushi katsu" — orta yol.`,
+      signature:'Hire Katsu Teishoku (ヒレかつ定食) ¥2,200 — beyaz fileto + lahana + pirinç + çorba seti',
+      topDishes:[
+        'Hire Katsu Teishoku (ヒレかつ定食) — fileto seti',
+        'Rosu Katsu Teishoku (ロースかつ定食) — yağlı bel seti',
+        'Kushi Katsu (串かつ) — şiş tarzı, karma'
+      ],
+      searchQuery:'とんき 目黒本店 Tonki Meguro',
+      phone:'+81-3-3491-9928',
+      bookingNote:'Rezervasyon yok. Akşam 16:00 açılır, 18:00 sonra kuyruk. Tezgâh etrafında oturursan şovu izlersin.',
+      lat:35.6326, lng:139.7165, station:'Meguro (JR/Mita)',
+      jpOrder:{ jp:'ヒレかつ定食をお願いします', ro:'Hire katsu teishoku o onegai shimasu', tr:'"Fileto tonkatsu seti lütfen"' },
+      foodIdx:2, venueIdx:3
+    }
+  ];
+
+  // ===== TOP DISHES SUPPLEMENT (mevcut 28 mekan için, Tabelog/Google yorumlarından) =====
+  const TOP_DISHES_SUPPLEMENT = {
+    'nakiryu': [
+      'Tan Tan Men (担々麺) — krema-susam-fıstık imza, ¥1,800',
+      'Shoyu Soba (醤油らぁ麺) — Michelin yıldızının ikinci gizli imzası, berrak çorba',
+      'Aji Tama + Chashu (味玉チャーシュー) — yumurta + ekstra domuz pirzola ¥+300'
+    ],
+    'ogikubo-takeshige': [
+      'Nōkō Tantanmen (濃厚担々麺) — krema-süt çorba, acı-susam-numbing dengesi',
+      'Tomato Tantanmen (トマト担々麺) — domates-susam fusion versiyon',
+      'Mabo Don (麻婆丼) — mapo tofu pilav, ramen yanına ideal yan'
+    ],
+    'shina-men-hashigo': [
+      'Paiko Dandanmen (排骨担々麺) — kızarmış domuz pirzola ekli imza ¥1,400',
+      'Dandanmen (担々麺) — sade klasik versiyon, susam yoğun',
+      'Gyoza (餃子) — el yapımı yan ürün, paiko ile kombo'
+    ],
+    'usagi': [
+      'Special Truffle Ramen (特製トリュフラーメン) — trüflü imza ¥2,300',
+      'Shiru-nashi Tantanmen (汁なし担々麺) — susuz tantanmen, dükkanın özü',
+      'Mabo Don (麻婆丼) — set olarak sipariş edilirse muhteşem'
+    ],
+    'ramenya-shima': [
+      'Special White Shoyu Ramen (特製白醤油らぁ麺) — wonton+chashu+yumurta, Top 100 #1 imza',
+      'Shio Soba (塩らぁ麺) — daha hafif tuzlu versiyon',
+      'Wantan Men (ワンタン麺) — sade vantanlı, ¥780 booking fee değer'
+    ],
+    'tsuta': [
+      'Special Truffle Shoyu Soba (特製醤油Soba) — siyah trüf + porcini + chashu ¥4,000',
+      'Shio Soba (塩Soba) — tuzlu alternatif, daha az bilinen ama efsane',
+      'Tsukemen (つけ麺) — dipping versiyon, sınırlı servis'
+    ],
+    'sushi-saito': [
+      'Otoro Nigiri (大トロ) — yağlı kırmızı tuna, Saito\'nun imzası',
+      'Akami Zuke (赤身漬け) — soya marine kırmızı, klasik Edomae',
+      'Tamagoyaki (玉子焼き) — karides ezmeli tatlı omlet final'
+    ],
+    'sugita': [
+      'Akami Zuke (赤身漬け) — sirke marine kırmızı tuna, imza',
+      'Anago (穴子) — tereyağ kıvamında deniz yılanı',
+      'Kohada (こはだ) — Edo olgunlaştırma tekniğinin başyapıtı'
+    ],
+    'tachigui-akira': [
+      'Shima Aji (縞鯵) — sarı kuyruk, en çok övülen parça',
+      'Kohada (こはだ) — klasik Edo, ¥380-880 parça',
+      'Omakase Set 12 parça (¥6,500) — genel deneyim, aged tuna\'dan kaçın'
+    ],
+    'tomato-curry': [
+      'Wagyu Beef Tongue Curry (黒毛和牛タンカレー) — uzun pişmiş sığır dili ¥3,200, imza',
+      'Beef Curry (ビーフカレー) — sade klasik ¥2,500, hızlı tükeniyor',
+      'Set menü + pilav kombosu — 36 baharatlı sosun tam tadımı'
+    ],
+    'katchar-batchar': [
+      'Mutton Curry Set (マトンカレーセット) — pilav+naan+2 curry kombosu ¥2,800',
+      'Butter Chicken (バターチキン) — krema soslu klasik',
+      'Naan + Saag Paneer — vejetaryen alternatif'
+    ],
+    'tempura-kondo': [
+      'Satsumaimo Tempura (薩摩芋天ぷら) — 40 dk pişen tatlı patates, ön sipariş şart',
+      'Ninjin Kakiage (人参かき揚げ) — rendelenmiş havuç, Kondo\'nun yeniliği',
+      'Anago (穴子) — pamuksu deniz yılanı, course finalinde'
+    ],
+    'tempura-asanuma': [
+      'Kuruma Ebi (車海老) — büyük çiğ karides, course açılışı',
+      'Anago (穴子) — pamuksu deniz yılanı, en çok övülen parça',
+      'Sezon Sebze Tabağı (季節野菜) — şefin Yamagata kökenli seçimi'
+    ],
+    'torishiki': [
+      'Tsukune (つくね) — kıyma topu, Ikegawa\'nın imzası',
+      'Reba (レバー) — krema kıvamında ciğer, Michelin yıldızının nedeni',
+      'Kawa (皮) — krista tavuk derisi, yüksek-ısı tekniğinin gösterisi'
+    ],
+    'birdland': [
+      'Tavuk Ciğer Paté (鶏レバーパテ) — kanat içinde servis, imza',
+      'Tsukune + Yumurta Sarısı — yumurta sarısı dipping ile özel',
+      'Sebze Şişleri (野菜串) — brokoli, mantar, kömür yanmış göğüs'
+    ],
+    'toriyuu': [
+      'Kawa (皮) — tavuk derisi, ¥180 başlangıç',
+      'Tsukune (つくね) — köfte şişi, ayakta klasiği',
+      'Tebasaki (手羽先) — kanat, 5 şiş + bira ¥1,500'
+    ],
+    'sasagin': [
+      'Sake Flight (利き酒セット) — 3 sake karşılaştırma ¥1,800, eğitim için ideal',
+      'Tai Atama (鯛兜) — çupra başı ızgara, sake yanı',
+      'Sashimi Moriawase (刺身盛り合わせ) — sezonluk balık tabağı'
+    ],
+    'yamariki': [
+      'Nikomi (煮込み) — 40 yıl-dem sığır iç organ stew, 1925\'ten beri tencerede',
+      'Yakitori (焼き鳥) — domuz şişleri, ev yapımı tare',
+      'Fransız Şarap Eşleşmesi — sürpriz şarap listesi, sake alternatifi'
+    ],
+    'buri': [
+      'Tōketsushu (凍結酒) — donmuş sake ¥500, kupayı hediye götürebilirsin',
+      'Yakitori Şişleri — ayakta-içme klasik yan',
+      'Kushikatsu — şişlik kızartma, tachinomi kombosu'
+    ],
+    'andys-shin-hinomoto': [
+      'Sashimi Platter (お任せ刺身) — Toyosu\'dan günlük balık ¥2,500',
+      'Grilled Fish (焼き魚) — mevsim balığı, izgara',
+      'Highball + Yakitori — bar atmosferinin tam paketi'
+    ],
+    'asako-iwayanagi': [
+      'Parfait Bijou (パフェ・ビジュー) — mevsim meyve+krema+jelly sanat eseri ¥2,000',
+      'Petit Box (プチ・ボックス) — minyatür tatlı hediye paketi',
+      'Sezonluk Parfait — çilek (kış), şeftali (yaz), kestane (sonbahar)'
+    ],
+    'ryoura': [
+      'Nutty Choux (ナッティ・シュー) — fındıklı choux, yıl boyu klasik',
+      'Momo Pastry (桃のペストリー) — yaz şeftalisi, Japon en pahalı şeftalilerden',
+      'Saint-Honoré — Pierre Hermé alışkanlığı, Fransız klasiği'
+    ],
+    'toraya-akasaka': [
+      'Yokan (羊羹) — koyu fasulye jeli, imparatorluk hediyesi geleneği',
+      'Nerikiri (練り切り) — mevsim sanat tatlısı, 3. kat çay salonu',
+      'Matcha + Wagashi Seti ¥1,800 — tören matcha + mevsim wagashi'
+    ],
+    'usagiya': [
+      'Dorayaki (どら焼き) — sıcak fırından, çift katmanlı icat ¥250',
+      'Kisaku Monaka (喜作最中) — pirinçli wafer, yan klasik',
+      'Usagi Manju (うさぎまんじゅう) — tavşan biçimli, hediyelik'
+    ],
+    'bonnet-dane': [
+      'Jambon-Beurre — Paris-tarzı baguette + jambon + tereyağ ¥750',
+      'Jambon-Fromage — gruyère eklenmiş varyant',
+      'Croissant — bal mumu kıvamında katmanlar, Paris eğitimli şef'
+    ],
+    'latelier-plaisir': [
+      'Chocolate Orange Miche Dilim — efsane, ¥800',
+      'Kouglof — Alsace klasiği, sınırlı üretim',
+      'Fruit-Nut Miche — meyveli-fındıklı, dilim olarak satılır'
+    ],
+    'centre-bakery': [
+      'Toast Set ¥1,200 — 3 farklı un\'dan shokupan + 4 toster + jam',
+      'Shokupan (食パン) — Tokyo\'nun en ünlü süt ekmeği, somun',
+      'Kafede Sandwich — taze shokupan ile yapılan basit ama mükemmel'
+    ],
+    'tokyo-curry-pan': [
+      'Truffle Cheese Curry Pan (トリュフチーズ) — peynir patlamalı imza ¥600',
+      'Tonkatsu Curry Pan — geleneksel pirzola eklemli ¥700',
+      'Original Curry Pan — sade klasik, Senso-ji ziyareti yanı'
+    ]
+  };
+
+  // Mevcut 28 mekana topDishes'i enrich et (yeni 28'de zaten var)
+  VENUES.forEach(v => {
+    if (!v.topDishes && TOP_DISHES_SUPPLEMENT[v.id]) {
+      v.topDishes = TOP_DISHES_SUPPLEMENT[v.id];
+    }
+  });
+
+  // ===== CATEGORIES META =====
+  const CATEGORIES = [
+    { id:'tantanmen', num:'01', name:'Tantanmen', jp:'担々麺', desc:'Sichuan kökenli, Japon yorumlu acılı-susamlı erişte. Tabelog Hyakumeiten ve Top 100 Ramen 2025 verileri.' },
+    { id:'ramen',     num:'02', name:'Ramen',     jp:'ラーメン', desc:'Tabelog Top 100 Ramen 2025 ve Michelin yıldızlı/Bib Gourmand seçim.' },
+    { id:'sushi',     num:'03', name:'Sushi',     jp:'寿司',     desc:'Tabelog Award 2026 Gold/Silver kazanan üst tier ile fiyat-performans seçimleri.' },
+    { id:'curry',     num:'04', name:'Curry',     jp:'カレー',   desc:'Tabelog Top 100 Curry ve bölgesel kült mekanlar.' },
+    { id:'tempura',   num:'05', name:'Tempura',   jp:'天ぷら',   desc:'Hyakumeiten ve Tabelog Silver/Gold şefler — sebze ağırlıklı omakase course.' },
+    { id:'yakitori',  num:'06', name:'Yakitori',  jp:'焼鳥',     desc:'Gold Award\'lı üst tier şişten mahalle tachigui\'sine kadar.' },
+    { id:'izakaya',   num:'07', name:'İzakaya',   jp:'居酒屋',   desc:'Sake odaklı klasik izakaya\'dan ayakta içmeye, yabancı dostu seçenekler.' },
+    { id:'sweets',    num:'08', name:'Tatlı',     jp:'スイーツ', desc:'Modern Fransız patisserie\'den 500 yıllık wagashi geleneğine.' },
+    { id:'bakery',    num:'09', name:'Bakery',    jp:'パン',     desc:'Artisan baguette, shokupan ve Tokyo özgün ekmek kültürü.' },
+    { id:'soba',      num:'10', name:'Soba',      jp:'蕎麦',     desc:'Edo döneminden gelen karabuğday eriştesi geleneği — Hyakumeiten ve Michelin yıldızlı klasikler.' },
+    { id:'tonkatsu',  num:'11', name:'Tonkatsu',  jp:'とんかつ', desc:'Japon-Batı melezi panko-kaplı domuz pirzolası — Tabelog en yüksek puanlı kategorilerinden.' }
+  ];
+
+  const TIER_LABELS = {
+    high: { label:'★ Şef İşi', cls:'tier-high' },
+    mid:  { label:'◆ Klasik', cls:'tier-mid' },
+    budget:{ label:'¥ Uygun', cls:'tier-budget' }
+  };
+
+  // ===== STATE =====
+  const state = {
+    search: '',
+    tier: null,
+    price: null,
+    region: null,
+    favOnly: false
+  };
+  let favs = new Set(JSON.parse(localStorage.getItem('tokyo-favs') || '[]'));
+  let mapInstance = null;
+  let mapMarkers = [];
+
+  // ===== REGION CHIPS (built from data) =====
+  function uniqueRegions() {
+    return [...new Set(VENUES.map(v => v.region))].sort();
+  }
+  function renderRegionChips() {
+    const cont = document.getElementById('regionChips');
+    cont.innerHTML = uniqueRegions().map(r =>
+      `<button class="filter-chip" data-filter-type="region" data-filter-value="${r}">${r}</button>`
+    ).join('');
+  }
+
+  // ===== FILTER LOGIC =====
+  function matches(v) {
+    if (state.favOnly && !favs.has(v.id)) return false;
+    if (state.tier && v.tier !== state.tier) return false;
+    if (state.price && v.priceBand !== state.price) return false;
+    if (state.region && v.region !== state.region) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      const hay = [v.name, v.nameJp, v.region, v.category, v.description, v.signature, v.station || '', v.jpOrder?.tr || '']
+        .join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  // ===== RENDER LIST =====
+  function badge(v) {
+    const parts = [];
+    if (v.tabelog) parts.push(`<span class="meta-badge meta-tabelog">Tabelog ${v.tabelog}</span>`);
+    if (v.michelin) parts.push(`<span class="meta-badge meta-michelin">${v.michelin}</span>`);
+    if (v.award) parts.push(`<span class="meta-badge meta-award">${v.award}</span>`);
+    if (v.price) parts.push(`<span class="meta-badge meta-price">${v.price}</span>`);
+    if (v.station) parts.push(`<span class="meta-badge meta-station">🚇 ${v.station}</span>`);
+    if (v.hours) parts.push(`<span class="meta-badge meta-area">${v.hours}</span>`);
+    return parts.join('');
+  }
+
+  function mapsUrl(v) {
+    return v.placeId
+      ? `https://www.google.com/maps/place/?q=place_id:${v.placeId}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.searchQuery || (v.name + ' ' + v.region))}`;
+  }
+
+  function googleImagesUrl(v, kind) {
+    const q = kind === 'food'
+      ? `${v.name} ${v.nameJp} ${v.signature.split('—')[0].split('(')[0]}`
+      : `${v.name} ${v.nameJp} ${v.region} restaurant`;
+    return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+  }
+
+  function actions(v) {
+    const items = [];
+    items.push(`<a class="action action-primary" href="${mapsUrl(v)}" target="_blank">📍 Haritada Aç</a>`);
+    if (v.tabelogUrl) items.push(`<a class="action action-secondary" href="${v.tabelogUrl}" target="_blank">Tabelog</a>`);
+    if (v.bookingUrl) items.push(`<a class="action action-secondary" href="${v.bookingUrl}" target="_blank">🎫 Rezervasyon</a>`);
+    if (v.website) items.push(`<a class="action action-secondary" href="${v.website}" target="_blank">🌐 Website</a>`);
+    if (v.instagram) items.push(`<a class="action action-secondary" href="${v.instagram}" target="_blank">📸 Instagram</a>`);
+    if (v.phone) items.push(`<a class="action action-secondary" href="tel:${v.phone}">📞 Ara</a>`);
+    return items.join('');
+  }
+
+  function placeCard(v) {
+    const isFav = favs.has(v.id);
+    const photoFoodUrl = photoFood(v.category, v.foodIdx || 0);
+    const photoVenueUrl = photoVenue(v.venueIdx || 0);
+    return `
+      <article class="place ${isFav ? 'is-fav' : ''}" data-id="${v.id}">
+        <button class="fav-btn ${isFav ? 'active' : ''}" data-fav="${v.id}" title="Favorilere ekle">${isFav ? '❤️' : '🤍'}</button>
+        <div class="place-imgs">
+          <a class="img-caption-wrap" href="${googleImagesUrl(v,'venue')}" target="_blank" rel="noopener" title="Bu mekanın gerçek fotoğraflarını Google'da gör">
+            <img src="${photoVenueUrl}" alt="${v.name} ${v.region}" loading="lazy" onerror="this.onerror=null;this.src='${svgFallback(v.category,'venue')}'">
+            <span class="img-caption">📷 Mekan</span>
+          </a>
+          <a class="img-caption-wrap" href="${googleImagesUrl(v,'food')}" target="_blank" rel="noopener" title="Bu yemeğin gerçek fotoğraflarını Google'da gör">
+            <img src="${photoFoodUrl}" alt="${v.name} imza yemek" loading="lazy" onerror="this.onerror=null;this.src='${svgFallback(v.category,'food')}'">
+            <span class="img-caption">📷 İmza yemek</span>
+          </a>
+        </div>
+        <div class="place-body">
+          <div class="place-name">${v.name}</div>
+          <div class="place-name-jp">${v.nameJp} · ${v.region}</div>
+          <div class="place-meta">${badge(v)}</div>
+          <p class="place-desc">${v.description}</p>
+          <div class="signature"><strong>Öneri:</strong> ${v.signature}</div>
+          ${v.topDishes && v.topDishes.length > 0 ? `
+            <div class="top-dishes">
+              <div class="top-dishes-title">🏆 En çok beğenilen 3 yemek</div>
+              <ul class="top-dish-list">
+                ${v.topDishes.map(d => `<li>${d}</li>`).join('')}
+              </ul>
+            </div>` : ''}
+          ${v.jpOrder ? `
+            <div class="jp-order">
+              <span class="jp-label">JP</span>
+              <span class="jp-text">${v.jpOrder.jp}</span>
+              <span class="jp-romaji"> · ${v.jpOrder.ro}</span>
+              <span class="jp-meaning">${v.jpOrder.tr}</span>
+            </div>` : ''}
+          ${v.bookingNote ? `<div class="booking-note">${v.bookingNote}</div>` : ''}
+          <div class="actions">${actions(v)}</div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderList() {
+    updateFilterBadge();
+    const filtered = VENUES.filter(matches);
+    const cont = document.getElementById('listContainer');
+
+    if (filtered.length === 0) {
+      cont.innerHTML = `
+        <div class="empty-state">
+          <h3>Sonuç yok</h3>
+          <p>Arama veya filtreleri değiştir, ya da temizleyip tekrar dene.</p>
+        </div>`;
+      document.getElementById('resultsCount').innerHTML = '';
+      return;
+    }
+
+    const html = CATEGORIES.map(cat => {
+      const venues = filtered.filter(v => v.category === cat.id);
+      if (venues.length === 0) return '';
+      const tiers = ['high','mid','budget'];
+      const tierBlocks = tiers.map(t => {
+        const tv = venues.filter(v => v.tier === t);
+        if (tv.length === 0) return '';
+        return `
+          <div class="tier ${TIER_LABELS[t].cls}">${TIER_LABELS[t].label}</div>
+          ${tv.map(placeCard).join('')}
+        `;
+      }).join('');
+      return `
+        <section class="category" id="${cat.id}">
+          <div class="cat-header">
+            <div class="cat-number">${cat.num}</div>
+            <div><div class="cat-name">${cat.name} <span class="cat-jp">${cat.jp}</span></div></div>
+          </div>
+          <p class="cat-desc">${cat.desc}</p>
+          ${tierBlocks}
+        </section>
+      `;
+    }).join('');
+
+    cont.innerHTML = html;
+    document.getElementById('resultsCount').innerHTML =
+      `<strong>${filtered.length}</strong> / ${VENUES.length} mekan gösteriliyor`;
+  }
+
+  // ===== FAVS =====
+  function updateFavCount() {
+    document.getElementById('favCount').textContent = favs.size;
+  }
+
+  // ===== FILTER BADGE (hamburger üstündeki kırmızı sayaç) =====
+  function updateFilterBadge() {
+    const badge = document.getElementById('hamburgerBadge');
+    if (!badge) return;
+    const count = (state.tier ? 1 : 0) + (state.price ? 1 : 0) + (state.region ? 1 : 0);
+    if (count > 0) {
+      badge.textContent = count;
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+  function toggleFav(id) {
+    if (favs.has(id)) favs.delete(id); else favs.add(id);
+    localStorage.setItem('tokyo-favs', JSON.stringify([...favs]));
+    updateFavCount();
+    renderList();
+    if (mapInstance) renderMapMarkers();
+  }
+
+  // ===== MAP =====
+  function ensureMap() {
+    if (mapInstance) return;
+    mapInstance = L.map('map').setView([35.683, 139.74], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(mapInstance);
+    renderMapMarkers();
+  }
+
+  function clearMarkers() {
+    mapMarkers.forEach(m => m.remove());
+    mapMarkers = [];
+  }
+
+  function renderMapMarkers() {
+    if (!mapInstance) return;
+    clearMarkers();
+    const filtered = VENUES.filter(matches);
+    const bounds = [];
+    filtered.forEach(v => {
+      if (typeof v.lat !== 'number') return;
+      const isFav = favs.has(v.id);
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="map-marker tier-${v.tier} ${isFav ? 'fav' : ''}"><span>${{
+          tantanmen:'🌶',ramen:'🍜',sushi:'🍣',curry:'🍛',
+          tempura:'🍤',yakitori:'🍢',izakaya:'🍶',sweets:'🍡',bakery:'🥖',
+          soba:'🥢',tonkatsu:'🍖'
+        }[v.category] || '🍽'}</span></div>`,
+        iconSize: [26,26],
+        iconAnchor: [13,26]
+      });
+      const m = L.marker([v.lat, v.lng], { icon }).addTo(mapInstance);
+      m.bindPopup(`
+        <div class="map-popup-name">${v.name}${isFav ? ' ❤️' : ''}</div>
+        <div class="map-popup-jp">${v.nameJp} · ${v.region}</div>
+        <div class="map-popup-desc">${v.signature.split('—')[0]}</div>
+        <div class="map-popup-actions">
+          <a href="${mapsUrl(v)}" target="_blank">📍 Maps</a>
+          <a class="secondary" href="#" data-scroll="${v.id}">📋 Detay</a>
+        </div>
+      `);
+      mapMarkers.push(m);
+      bounds.push([v.lat, v.lng]);
+    });
+    if (bounds.length > 0) {
+      mapInstance.fitBounds(bounds, { padding: [40,40], maxZoom: 14 });
+    }
+  }
+
+  // ===== VIEW TOGGLE =====
+  function setView(view) {
+    const isMap = view === 'map';
+    document.getElementById('map-container').style.display = isMap ? 'block' : 'none';
+    document.getElementById('listContainer').style.display = isMap ? 'none' : 'block';
+    document.getElementById('btnMap').classList.toggle('active', isMap);
+    document.getElementById('btnList').classList.toggle('active', !isMap);
+    if (isMap) {
+      ensureMap();
+      setTimeout(() => mapInstance.invalidateSize(), 50);
+    }
+  }
+
+  // ===== EVENTS =====
+  function bindEvents() {
+    // search
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value.trim();
+      renderList();
+      if (mapInstance) renderMapMarkers();
+    });
+
+    // tier/price/region filters
+    document.addEventListener('click', (e) => {
+      const chip = e.target.closest('.filter-chip');
+      if (chip) {
+        const type = chip.dataset.filterType;
+        const val = chip.dataset.filterValue;
+        const current = state[type];
+        const same = (type === 'price' ? +val : val) === current;
+        state[type] = same ? null : (type === 'price' ? +val : val);
+        document.querySelectorAll(`.filter-chip[data-filter-type="${type}"]`).forEach(c => {
+          c.classList.toggle('active', !same && c.dataset.filterValue === val);
+        });
+        renderList();
+        if (mapInstance) renderMapMarkers();
+        return;
+      }
+
+      const fav = e.target.closest('[data-fav]');
+      if (fav) {
+        e.stopPropagation();
+        toggleFav(fav.dataset.fav);
+        return;
+      }
+
+      const scroll = e.target.closest('[data-scroll]');
+      if (scroll) {
+        e.preventDefault();
+        setView('list');
+        setTimeout(() => {
+          const el = document.querySelector(`[data-id="${scroll.dataset.scroll}"]`);
+          if (el) {
+            const offset = 200;
+            const y = el.getBoundingClientRect().top + window.pageYOffset - offset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+            el.style.transition = 'box-shadow 0.6s';
+            el.style.boxShadow = '0 0 0 4px #C19A6B';
+            setTimeout(() => { el.style.boxShadow = ''; }, 1500);
+          }
+        }, 100);
+      }
+
+      const navJump = e.target.closest('.nav a[data-jump]');
+      if (navJump) {
+        e.preventDefault();
+        setView('list');
+        const id = navJump.getAttribute('data-jump');
+        setTimeout(() => {
+          const target = document.getElementById(id);
+          if (target) {
+            const offset = 200;
+            const y = target.getBoundingClientRect().top + window.pageYOffset - offset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+        }, 50);
+      }
+    });
+
+    // clear filters
+    document.getElementById('clearFilters').addEventListener('click', () => {
+      state.tier = state.price = state.region = null;
+      state.favOnly = false;
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      document.querySelectorAll('.filter-chip.active').forEach(c => c.classList.remove('active'));
+      document.getElementById('favToggle').classList.remove('active');
+      renderList();
+      if (mapInstance) renderMapMarkers();
+    });
+
+    // fav toggle button
+    document.getElementById('favToggle').addEventListener('click', () => {
+      state.favOnly = !state.favOnly;
+      document.getElementById('favToggle').classList.toggle('active', state.favOnly);
+      renderList();
+      if (mapInstance) renderMapMarkers();
+    });
+
+    // view toggle
+    document.getElementById('btnList').addEventListener('click', () => setView('list'));
+    document.getElementById('btnMap').addEventListener('click', () => setView('map'));
+
+    // hamburger / filter panel toggle
+    const filterToggle = document.getElementById('filterToggle');
+    const filterPanel = document.getElementById('filterPanel');
+    filterToggle.addEventListener('click', () => {
+      const open = filterPanel.classList.toggle('open');
+      filterToggle.classList.toggle('active', open);
+      filterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  // ===== INIT =====
+  renderRegionChips();
+  renderList();
+  updateFavCount();
+  bindEvents();
+</script>
+
+</body>
+</html>
